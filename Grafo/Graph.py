@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 class Vertice:
     value: str
     neighbours: set['Vertice'] = field(default_factory=set)
+    heuristic_value: float = 0.0
 
     def __hash__(self):
         return hash(self.value)
