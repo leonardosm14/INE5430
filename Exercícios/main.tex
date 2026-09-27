@@ -1,0 +1,167 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Exercícios - Busca Cega}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item Dado o grafo a seguir, simule a execução dos algoritmos de busca em profundidade e amplitude, atentando para a lista de nodos abertos (fronteira), lista de nodos visitados e etapas/decisões a cada iteração.
+
+    \input{figures/1}
+
+    \textbf{R:} A diferença entre a busca em profudindade (DFS) e busca em largura (BFS) é que a primeira vai até o final em um ramo, enquanto a segunda itera sobre os níveis, primeiro. Vamos simular primeiro para o DFS:
+
+    \textbf{DFS:}
+
+    Nesse caso, como nossa origem é $S_1$, nossa lista de nodos abertos (A) contém apenas esse nodo, enquanto a de nodos visitados (V) inicia vazia. Vamos iterar até chegar no destino $N_{10}$.
+
+    \begin{table}[ht]
+        \centering
+        \begin{tabular}{c|l|l}
+            \hline
+            Iteração & Abertos & Visitados \\
+            \hline
+            1 & [$S_1$] & $\emptyset$ \\
+            2 & [$N_1, N_2$] & [$S_1$] \\
+            3 & [$N_3, N_4, N_2$] & [$S_1, N_1$] \\
+            4 & [$N_7, N_4, N_2$] & [$S_1, N_1, N_3$] \\
+            5 & [$N_4, N_2$] & [$S_1, N_1, N_3, N_7$] \\
+            6 & [$N_8, N_2$] & [$S_1, N_1, N_3, N_7, N_4$] \\
+            7 & [$N_2$] & [$S_1, N_1, N_3, N_7, N_4, N_8$] \\
+            8 & [$N_5, N_6$] & [$S_1, N_1, N_3, N_7, N_4, N_8, N_2$] \\
+            9 & [$N_9, N_{10}, N_6$] & [$S_1, N_1, N_3, N_7, N_4, N_8, N_2, N_5$] \\
+            10 & [$N_{10}, N_6$] & [$S_1, N_1, N_3, N_7, N_4, N_8, N_2, N_5, N_9$] \\
+            11 & [$N_6$] & [$S_1, N_1, N_3, N_7, N_4, N_8, N_2, N_5, N_9, N_{10}$] \\
+            12 & [$N_{11}$] & [$S_1, N_1, N_3, N_7, N_4, N_8, N_2, N_5, N_9, N_{10}, N_6$] \\
+            13 & $\emptyset$ & [$S_1, N_1, N_3, N_7, N_4, N_8, N_2, N_5, N_9, N_{10}, N_6, N_{11}$] \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    Note que, nesse caso, poderíamos ter parado a execução da simulação na iteração 11, quando $N_{10}$ entra na lista de nodos visitados. Para reconstruir o caminho do destino ($N_{10}$) até a origem, basta partir de $N_{10}$ e seguir seu nodo pai, repetindo o processo até chegar à origem. Nesse caso, o caminho encontrado é [$S_1, N_2, N_5, N_{10}$].
+
+    \vspace{1em}
+    \textbf{BFS:}
+
+    Nesse caso, como nossa origem é $S_1$, nossa lista de nodos abertos (A) contém apenas esse nodo, enquanto a de nodos visitados (V) inicia vazia. Diferentemente do DFS, o BFS explora os nodos por níveis, ou seja, todos os nodos de um determinado nível são explorados antes de passar para o próximo nível. Vamos iterar até esvaziar a lista de nodos abertos.
+
+    \begin{table}[ht]
+        \centering
+        \begin{tabular}{c|l|l}
+            \hline
+            Iteração & Abertos & Visitados \\
+            \hline
+            1 & [$S_1$] & $\emptyset$ \\
+            2 & [$N_1, N_2$] & [$S_1$] \\
+            3 & [$N_2, N_3, N_4$] & [$S_1, N_1$] \\
+            4 & [$N_3, N_4, N_5, N_6$] & [$S_1, N_1, N_2$] \\
+            5 & [$N_4, N_5, N_6, N_7$] & [$S_1, N_1, N_2, N_3$] \\
+            6 & [$N_5, N_6, N_7, N_8$] & [$S_1, N_1, N_2, N_3, N_4$] \\
+            7 & [$N_6, N_7, N_8, N_9, N_{10}$] & [$S_1, N_1, N_2, N_3, N_4, N_5$] \\
+            8 & [$N_7, N_8, N_9, N_{10}, N_{11}$] & [$S_1, N_1, N_2, N_3, N_4, N_5, N_6$] \\
+            9 & [$N_8, N_9, N_{10}, N_{11}$] & [$S_1, N_1, N_2, N_3, N_4, N_5, N_6, N_7$] \\
+            10 & [$N_9, N_{10}, N_{11}$] & [$S_1, N_1, N_2, N_3, N_4, N_5, N_6, N_7, N_8$] \\
+            11 & [$N_{10}, N_{11}$] & [$S_1, N_1, N_2, N_3, N_4, N_5, N_6, N_7, N_8, N_9$] \\
+            12 & [$N_{11}$] & [$S_1, N_1, N_2, N_3, N_4, N_5, N_6, N_7, N_8, N_9, N_{10}$] \\
+            13 & $\emptyset$ & [$S_1, N_1, N_2, N_3, N_4, N_5, N_6, N_7, N_8, N_9, N_{10}, N_{11}$] \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    Note que, nesse caso, poderíamos ter parado a execução da simulação na iteração 11, quando $N_{10}$ entra na lista de nodos visitados. Para reconstruir o caminho do destino ($N_{10}$) até a origem, basta partir de $N_{10}$ e seguir seu nodo pai, repetindo o processo até chegar à origem. Nesse caso, o caminho encontrado é [$S_1, N_2, N_5, N_{10}$].
+
+    \item Dado o grafo a seguir, simule a execução do algoritmo de busca por custo uniforme, atentando para a lista de nodos abertos (fronteira), lista de nodos visitados e etapas/decisões a cada iteração.
+
+    \input{figures/2}
+
+    Nesse caso, seguindo o algoritmo de custo uniforme de Dijkstra, precisamos de uma lista ordenada de nodos em termos do custo mínimo.
+
+    Partindo de $S_1$, escolhemos visitar o nodo $N_1$ em vez de $N_2$, uma vez que $9.9 < 10.6$.
+
+    \begin{table}[ht]
+        \centering
+        \begin{tabular}{c|l|l}
+            \hline
+            It. & Abertos (ordenados por custo) & Visitados \\
+            \hline
+            1 & [$S_1(0)$] & $\emptyset$ \\
+            2 & [$N_1(9.9), N_2(10.6)$] & [$S_1$] \\
+            3 & [$N_2(10.6), N_4(19.0), N_3(21.8)$] & [$S_1, N_1$] \\
+            4 & [$N_4(19.0), N_5(19.7), N_3(21.8), N_6(23.4)$] & [$S_1, N_1, N_2$] \\
+            5 & [$N_5(19.7), N_3(21.8), N_6(23.4), N_8(27.7)$] & [$S_1, N_1, N_2, N_4$] \\
+            6 & [$N_3(21.8), N_6(23.4), N_8(27.7), N_9(28.3), N_{10}(28.5)$] & [$S_1, N_1, N_2, N_4, N_5$] \\
+            7 & [$N_6(23.4), N_8(27.7), N_9(28.3), N_{10}(28.5), N_7(31.4)$] & [$S_1, N_1, N_2, N_4, N_5, N_3$] \\
+            8 & [$N_8(27.7), N_9(28.3), N_{10}(28.5), N_7(31.4), N_{11}(31.9)$] & [$S_1, N_1, N_2, N_4, N_5, N_3, N_6$] \\
+            9 & [$N_9(28.3), N_{10}(28.5), N_7(31.4), N_{11}(31.9)$] & [$S_1, N_1, N_2, N_4, N_5, N_3, N_6, N_8$] \\
+            10 & [$N_{10}(28.5), N_7(31.4), N_{11}(31.9)$] & [$S_1, N_1, N_2, N_4, N_5, N_3, N_6, N_8, N_9$] \\
+            11 & [$N_7(31.4), N_{11}(31.9)$] & [$S_1, N_1, N_2, N_4, N_5, N_3, N_6, N_8, N_9, N_{10}$] \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    Note que, diferentemente do BFS, aqui a ordem de expansão não segue os níveis da árvore: $N_4$ é expandido antes de $N_3$ (mesmo sendo "irmãos", filhos de $N_1$), pois seu custo acumulado ($19.0$) é menor que o de $N_3$ ($21.8$); da mesma forma, $N_5$ é expandido antes de $N_3$ e $N_6$, já que seu custo ($19.7$) também é menor. Isso é a essência do algoritmo de custo uniforme: a lista de abertos funciona como uma fila de prioridade, sempre expandindo o nodo de menor custo acumulado, independentemente da profundidade em que ele se encontra. Podemos encerrar a simulação na iteração 11, quando $N_{10}$ é finalmente expandido (ou seja, removido da fronteira e movido para a lista de visitados), pois nesse ponto temos a garantia — dada a natureza ótima do algoritmo de custo uniforme — de que o menor custo até esse nodo já foi encontrado. Reconstruindo o caminho a partir de $N_{10}$ até a origem através dos nodos pais, obtemos o caminho $[S_1, N_2, N_5, N_{10}]$, com custo total $10.6 + 9.1 + 8.8 = 28.5$.
+
+    \item Dado o grafo a seguir, simule a execução do algoritmo de busca A*, atentando para a lista de nodos abertos (fronteira), lista de nodos visitados e etapas/decisões a cada iteração. Nodo inicial: Maringá; Nodo objetivo: Curitiba.
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.8\textwidth]{figures/parana.png}
+    \end{figure}
+
+    \textbf{R:} O procedimento é parecido ao de busca por custo uniforme de Dijkstra, porém agora cada vértice possui um valor relacionado à heurística aplicada. Nesse caso, temos os valores de distância em linha reta de todos vértices até o destino (Curitiba). Portanto, esses valores também são considerados na nossa lista ordenada.
+
+    Partindo de Maringá ($g=0$, $h=351$, $f=351$), expandimos seus vizinhos: Mandaguari ($g=35$) e Campo Mourão ($g=90$). A cada iteração, escolhemos expandir o nodo de menor $f$ da lista de abertos — e não necessariamente o de menor $g$ (como no custo uniforme) nem o mais raso (como no BFS).
+
+    \begin{table}[ht]
+        \centering
+        \small
+        \resizebox{\textwidth}{!}{%
+        \begin{tabular}{c|l|l}
+            \hline
+            Iteração & Abertos (ordenados por $f=g+h$) & Visitados \\
+            \hline
+            1 & [Maringá(351)] & $\emptyset$ \\
+            2 & [Mandaguari(356), Campo Mourão(442)] & [Maringá] \\
+            3 & [Jandaia do Sul(360), Arapongas(373), Campo Mourão(442)] & [Maringá, Mandaguari] \\
+            4 & [Apucarana(370), Arapongas(373), Campo Mourão(442), Guarapuava(484)] & [Maringá, Mandaguari, Jandaia do Sul] \\
+            5 & [Ponta Grossa(368), Arapongas(373), Campo Mourão(442), Guarapuava(484)] & [..., Jandaia do Sul, Apucarana] \\
+            6 & [Arapongas(373), Curitiba(380), Campo Mourão(442), Guarapuava(484), Ourinhos(824)] & [..., Apucarana, Ponta Grossa] \\
+            7 & [Curitiba(380), Londrina(395), Campo Mourão(442), Guarapuava(484), Ourinhos(824)] & [..., Ponta Grossa, Arapongas] \\
+            8 & $\emptyset$ (objetivo encontrado) & [..., Arapongas, \textbf{Curitiba}] \\
+            \hline
+        \end{tabular}%
+        }
+    \end{table}
+
+    Alguns pontos de decisão importantes:
+
+    \begin{itemize}
+        \item Na iteração 4, expandimos Jandaia do Sul e geramos Apucarana ($g=45+20=65$, $h=305$, $f=370$) e Guarapuava ($g=45+220=265$, $h=219$, $f=484$). Apesar de Guarapuava ter heurística menor, seu $g$ acumulado é muito alto, então seu $f$ fica bem pior — por isso ele permanece no fim da fila por várias iterações.
+        \item Na iteração 5, ao expandir Apucarana, também geramos novamente Arapongas (via $65+20=85$), mas como o Arapongas já presente na lista de abertos tem $g=60$ (mais barato, vindo direto de Mandaguari), \textbf{descartamos} esse caminho pior e mantemos apenas a melhor rota conhecida até Arapongas.
+        \item Na iteração 6, ao expandir Ponta Grossa ($g=270$), geramos Curitiba com $g=270+110=380$, $h=0$, $f=380$ — repare que, por Curitiba ser o objetivo, $h=0$ e portanto $f=g$. Também geramos novamente Guarapuava (via Ponta Grossa, $g=420$), mas o valor já registrado ($g=265$) é melhor, então descartamos.
+        \item Na iteração 7, expandimos Arapongas (que estava “estacionado” desde a iteração 3) e geramos Londrina ($g=90$, $h=305$, $f=395$), que entra na lista mas fica atrás de Curitiba.
+        \item Na iteração 8, o nodo de menor $f$ na lista de abertos é justamente \textbf{Curitiba} ($f=380$), que é o próprio objetivo. Como o A* garante otimalidade (heurística admissível — distância em linha reta nunca superestima a distância real), assim que o objetivo é selecionado para expansão, podemos parar a busca com a certeza de que esse é o caminho de menor custo.
+    \end{itemize}
+
+\end{enumerate}
+
+\end{document}

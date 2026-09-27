@@ -1,0 +1,31 @@
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        every node/.style={draw, circle},
+        ->,
+        >=Stealth,
+        level 1/.style={sibling distance=5cm, level distance=1cm},
+        level 2/.style={sibling distance=2.5cm, level distance=2cm},
+        level 3/.style={sibling distance=1.5cm, level distance=2cm}
+    ]
+        \node (s1) [fill=pink!50] {$S_1$}
+            child {node (n1) {$N_1$}
+                child {node (n3) {$N_3$}
+                    child {node (n7) {$N_7$}}
+                }
+                child {node (n4) {$N_4$}
+                    child {node (n8) {$N_8$}}
+                }
+            }
+            child {node (n2) {$N_2$}
+                child {node (n5) {$N_5$}
+                    child {node (n9) {$N_9$}}
+                    child {node (n10) [fill=green!20] {$N_{10}$}}
+                }
+                child {node (n6) {$N_6$}
+                    child {node (n11) {$N_{11}$}}
+                }
+            };
+
+    \end{tikzpicture}
+    \end{figure}

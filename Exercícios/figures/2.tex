@@ -1,0 +1,43 @@
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        >=Stealth,
+        every node/.style={draw, circle}
+    ]
+        % Nós
+        \node (s1) at (0,0) [fill=pink!50] {$S_1$};
+
+        \node (n1) at (-2.5,-1.5) {$N_1$};
+        \node (n2) at (2.5,-1.5) {$N_2$};
+
+        \node (n3) at (-3.75,-3.5) {$N_3$};
+        \node (n4) at (-1.25,-3.5) {$N_4$};
+        \node (n5) at (1.25,-3.5) {$N_5$};
+        \node (n6) at (3.75,-3.5) {$N_6$};
+
+        \node (n7) at (-3.75,-5.5) {$N_7$};
+        \node (n8) at (-1.25,-5.5) {$N_8$};
+        \node (n9) at (0.5,-5.5) {$N_9$};
+        \node (n10) at (2,-5.5) [fill=green!20] {$N_{10}$};
+        \node (n11) at (3.75,-5.5) {$N_{11}$};
+
+        % Arestas com custo (rótulos sem círculo/borda)
+        \draw[->] (s1) -- (n1) node[midway, left, draw=none, shape=rectangle] {$9.9$};
+        \draw[->] (s1) -- (n2) node[midway, right, draw=none, shape=rectangle] {$10.6$};
+
+        \draw[->] (n1) -- (n3) node[midway, left, draw=none, shape=rectangle] {$11.9$};
+        \draw[->] (n1) -- (n4) node[midway, right, draw=none, shape=rectangle] {$9.1$};
+
+        \draw[->] (n2) -- (n5) node[midway, left, draw=none, shape=rectangle] {$9.1$};
+        \draw[->] (n2) -- (n6) node[midway, right, draw=none, shape=rectangle] {$12.8$};
+
+        \draw[->] (n3) -- (n7) node[midway, left, draw=none, shape=rectangle] {$9.6$};
+        \draw[->] (n4) -- (n8) node[midway, right, draw=none, shape=rectangle] {$8.7$};
+
+        \draw[->] (n5) -- (n9) node[midway, left, draw=none, shape=rectangle] {$8.6$};
+        \draw[->] (n5) -- (n10) node[midway, right, draw=none, shape=rectangle] {$8.8$};
+
+        \draw[->] (n6) -- (n11) node[midway, right, draw=none, shape=rectangle] {$8.5$};
+
+    \end{tikzpicture}
+\end{figure}
