@@ -1,0 +1,156 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Exercícios - MinMax}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item Dados os grafos abaixo, os quais representam um espaço de estados da aplicação do algoritmo MinMax, simule a execução passo a passo do algoritmo com podas, anotando os valores de alpha e beta para todos os nodos, registrando também todas as atualizações quando ocorrerem. Informe também qual é o retorno do algoritmo, qual o valor de utilidade resultante e anote quais os valores de alfa e beta para os nodos (mostrando a sequencia de atualizações) e indique quais jogadas foram podadas.
+
+    \textbf{a.}
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.8\textwidth]{figures/1.png}
+    \end{figure}
+
+    Primeiro, vamos inicializar as variáveis $\alpha$ e $\beta$. Como não sabemos o intervalo da função de utilidade, vamos utilizar $\alpha=-\infty, \beta=+\infty$. Em relação aos níveis, sabemos que o primeiro nível (da raíz) é de maximização, então os níveis ímpares são de \texttt{max}, e os níveis pares são de \texttt{min}.
+
+    Em níveis \texttt{max}, atualizamos $\alpha = max(\alpha, V)$, e em níveis \texttt{min}, atualizamos $\beta=min(\beta, V)$. Com isso, temos o seguinte resultado:
+    \newpage
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=0.9\textwidth]{figures/1-resolucao.png}
+    \end{figure}
+
+    Nesse caso, o retorno é o valor de utilidade 6, e as jogadas podadas foram 23, 27, 9, 17, 18, 30, 31, 32.
+
+    \textbf{b.}
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.8\textwidth]{figures/2.png}
+    \end{figure}
+    
+    Vamos realizar o mesmo procedimento que na letra a.
+
+    Percebemos que o valor de retorno na raíz será 7. E as jogadas podadas foram 22, 23, 27 e 31.
+    \newpage
+    \begin{figure}[ht]
+        \centering
+        \includegraphics[width=0.9\textwidth]{figures/2-resolucao.png}
+    \end{figure}
+
+    \item Considerando uma implementação computacional de jogador de Gomoku utilizando-se o algoritmo MinMax $\alpha\beta$. Defina:
+
+    \begin{enumerate}
+        \item  Uma boa função de utilidade para o jogo Gomoku (boa = utilizando essa função, o computador sempre faz a melhor jogada). Pode ser um algoritmo (em alto-nível) ou uma função matemática. Em qualquer um dos casos é necessário descrever quais aspectos precisam ser considerados e como eles traduzem-se para um valor numérico (apresente os valores). Apresente dois exemplos de aplicação da função de utilidade (vitória e derrota).
+
+        \textbf{R:} Nesse jogo, os estados terminais possíveis são vitória, empate e derrota. Usar apenas os valores $+1, 0, -1$ captura o resultado, mas ignora um aspecto importante: entre duas vitórias, é melhor vencer no menor número de jogadas possível (mais eficiente, menos chance do adversário se recuperar); entre duas derrotas, é melhor perder no maior número de jogadas possível (dá mais chances do adversário errar no caminho).
+
+        Para isso, definimos a função de utilidade considerando dois aspectos:
+        \begin{enumerate}
+            \item O \textbf{resultado do jogo} (vitória, empate ou derrota) --- o aspecto dominante, que precisa sempre prevalecer sobre o segundo aspecto;
+            \item A \textbf{profundidade $d$} em que o estado terminal foi atingido, ou seja, o número de jogadas realizadas (de ambos os jogadores) até o fim da partida.
+        \end{enumerate}
+
+        Seja $N$ o número máximo possível de jogadas em uma partida (por exemplo, em um tabuleiro $15\times15$, $N = 225$, já que no pior caso todas as casas são preenchidas). Definimos a constante $C = N + 1$, que serve apenas para separar claramente as faixas de vitória, empate e derrota. A função de utilidade é:
+
+        \[
+        U(s) =
+        \begin{cases}
+        \;\;C - d, & \text{se } s \text{ é vitória} \\
+        \;\;0, & \text{se } s \text{ é empate} \\
+        -C + d, & \text{se } s \text{ é derrota}
+        \end{cases}
+        \]
+
+        onde $d$ é o número de jogadas realizadas até chegar ao estado terminal $s$ ($0 \le d \le N$).
+
+        Como $d$ nunca ultrapassa $N$, temos que o menor valor possível de vitória é $C - N = 1$, sempre maior que o empate ($0$); e o maior valor possível de derrota é $-C + N = -1$, sempre menor que o empate. Ou seja, \textbf{qualquer vitória $>$ empate $>$ qualquer derrota}, independentemente de quão rápida ou lenta ela tenha sido --- a velocidade só desempata entre vitórias entre si (vitórias mais rápidas, com $d$ menor, geram valores maiores) e entre derrotas entre si (derrotas mais lentas, com $d$ maior, geram valores menos negativos, portanto ``menos ruins'').
+
+        \textbf{Exemplo 1 (vitória):} o computador completa cinco peças em linha na 41ª jogada da partida ($d = 41$), em um tabuleiro $15\times15$ ($N=225$, $C=226$):
+        \[
+        U = C - d = 226 - 41 = 185
+        \]
+
+        \textbf{Exemplo 2 (derrota):} o computador é derrotado na 60ª jogada da partida ($d = 60$):
+        \[
+        U = -C + d = -226 + 60 = -166
+        \]
+
+        \item Uma função heurística para o jogo Gomoku a ser utilizada em conjunto com a função de utilidade proposta na letra a). Novamente, a função pode ser um algoritmo (em alto-nível) ou uma função matemática. Apresente dois exemplos de aplicação da função heurística (começo do jogo e meio do jogo).
+
+        \textbf{R:} Como o espaço de estados do Gomoku é enorme, na prática não é viável expandir a árvore de busca até um estado terminal em todas as jogadas. Por isso, usamos uma \textbf{função heurística} $H(s)$ para estimar, a partir de um estado não-terminal $s$, o quão favorável a posição é para o jogador maximizador (o computador), sem precisar calcular o resultado final do jogo.
+
+        A ideia central é avaliar, em cada linha, coluna, diagonal e anti-diagonal do tabuleiro, as \textbf{sequências de pedras do mesmo jogador} e classificá-las de acordo com dois aspectos:
+
+        \begin{enumerate}
+            \item \textbf{O comprimento da sequência} (quantas pedras seguidas: 1, 2, 3 ou 4 --- sequências de 5 já são estado terminal, tratado pela função de utilidade);
+            \item \textbf{A abertura da sequência}, ou seja, se as extremidades estão livres para serem estendidas:
+            \begin{itemize}
+                \item \emph{aberta} (\textit{open}): ambos os lados vazios --- pode virar uma sequência maior por qualquer lado;
+                \item \emph{fechada} (\textit{semi-open}): apenas um lado vazio --- só pode crescer de um lado;
+                \item \emph{morta} (\textit{closed}): ambos os lados bloqueados (por pedra adversária ou borda do tabuleiro) --- não pode mais crescer, portanto tem valor nulo.
+            \end{itemize}
+        \end{enumerate}
+
+        Quanto maior e mais aberta a sequência, mais perto ela está de se tornar uma ameaça real de vitória (cinco em linha), e portanto maior deve ser seu peso. Definimos uma tabela de pesos $w(k, \text{tipo})$, onde $k$ é o comprimento da sequência:
+
+        \[
+        \begin{array}{lcc}
+        \textbf{Padrão} & \textbf{Aberta} & \textbf{Semi-aberta} \\
+        \hline
+        \text{Sequência de 2} & 10 & 5 \\
+        \text{Sequência de 3} & 100 & 50 \\
+        \text{Sequência de 4} & 10000 & 1000 \\
+        \end{array}
+        \]
+
+        Os valores crescem de forma acentuada (não linear) entre os níveis porque uma sequência de 4 aberta é praticamente uma vitória garantida (o adversário só consegue bloquear um dos dois lados), enquanto uma sequência de 3 aberta é uma ameaça séria mas ainda contornável.
+
+        Como o tabuleiro deve ser avaliado tanto do ponto de vista ofensivo quanto defensivo, calculamos o valor separadamente para as sequências do computador ($\text{Ataque}$) e as do adversário ($\text{Defesa}$), e definimos:
+
+        \[
+        H(s) = \sum_{\substack{\text{sequências} \\ \text{do computador em } s}} w(k,\text{tipo}) \;-\; \lambda \sum_{\substack{\text{sequências} \\ \text{do adversário em } s}} w(k,\text{tipo})
+        \]
+
+        onde $\lambda \geq 1$ é um fator que dá peso extra à defesa (bloquear uma ameaça do adversário costuma ser tão ou mais urgente do que avançar a própria, já que uma sequência de 4 aberta do oponente não bloqueada gera derrota quase certa). Um valor comum é $\lambda \approx 1.1$ a $1.2$.
+
+        Por construção, $H(s) > 0$ indica vantagem do computador, $H(s) < 0$ indica vantagem do adversário, e $H(s)$ nunca atinge a magnitude de $C$ (usada na função de utilidade), preservando a prioridade de estados terminais reais sobre estimativas heurísticas.
+
+        \textbf{Exemplo 1 (começo do jogo):} logo nas primeiras jogadas, o tabuleiro está quase vazio e não existem sequências relevantes formadas ainda (no máximo pedras isoladas, que não contam pontos na tabela). Nesse caso:
+        \[
+        H(s) = 0 - \lambda \cdot 0 = 0
+        \]
+        refletindo que, no início, nenhuma posição concreta favorece um lado --- a heurística é neutra e a escolha da jogada nesse estágio tende a ser guiada por outros critérios (como jogar próximo ao centro do tabuleiro).
+
+        \textbf{Exemplo 2 (meio do jogo):} suponha que, em um estado intermediário $s$, o computador possui uma sequência aberta de 3 pedras (não bloqueada em nenhum lado) e uma sequência semi-aberta de 2 pedras; o adversário possui uma sequência aberta de 2 pedras. Usando $\lambda = 1.1$:
+        \[
+        H(s) = \big(100 + 5\big) \;-\; 1.1 \cdot \big(10\big) = 105 - 11 = 94
+        \]
+        um valor positivo e relativamente alto, indicando que o computador está em vantagem nessa posição, principalmente por causa da sequência aberta de 3 pedras, que representa uma ameaça próxima de se tornar decisiva.
+    \end{enumerate}
+
+\end{enumerate}
+
+\end{document}
