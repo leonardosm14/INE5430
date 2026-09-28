@@ -1,0 +1,107 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Exercícios - Redes Bayesianas - Conceitos}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item Dada a seguinte rede bayesiana, responda:
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.3\textwidth]{figures/image1.png}
+    \end{figure}
+
+    \begin{enumerate}
+        \item Quais são as variáveis dependentes e quais são as independentes?
+
+        \textbf{R:} Em uma rede bayesiana, cada nó é uma variável aleatória, e seus valores possíveis são os estados do nó. Nesta rede, a variável \textbf{Chuva} (com estados Longa, Curta e Sem Chuva) é a única \textbf{independente}, pois não possui nós pais: sua distribuição $P(\text{Chuva})$ é incondicional. As variáveis \textbf{Ônibus} e \textbf{Atraso na aula} são \textbf{dependentes}, pois suas distribuições são condicionadas aos respectivos nós pais: $P(\text{Ônibus} \mid \text{Chuva})$ e $P(\text{Atraso} \mid \text{Ônibus})$. Além disso, Atraso na aula depende de Chuva apenas de forma indireta (através de Ônibus): dado o valor de Ônibus, Atraso na aula torna-se condicionalmente independente de Chuva, o que segue da estrutura em cadeia da rede.
+
+
+        \item Apresente a tabela de probabilidade condicional da variável Chuva.
+
+        \textbf{R:} Nesse caso, como a variável chuva não tem nós pais, a tabela são os próprios valores já listados na figura.
+
+
+
+        \item Sabendo-se que a variável Ônibus possui a seguinte tabela de probabilidade condicional, por que na rede vemos apenas dois valores de probabilidade? O que eles representam?
+
+        \begin{table}[htbp]
+        \centering
+        \begin{tabular}{|l|c|c|}
+            \hline
+            Chuva & Atrasado & No Horário \\
+            \hline
+            Longa & 0.45 & 0.55 \\
+            Curta & 0.30 & 0.70 \\
+            Sem Chuva & 0.20 & 0.80 \\
+            \hline 
+        \end{tabular}
+        \end{table}
+
+        \textbf{R:} Na rede, observamos os valores resultante da probabilidade marginal, nos casos em que o ônibus atrasa ou não em decorrência da variável Chuva. 
+
+        P(Atrasado) $= \sum_{\text{c}} \text{P(Atrasado|c)} \times \text{P(c)}$ 
+
+        P(Atrasado) $= \text{P(Atrasado|Longa)}\times \text{P(Longa)} + \text{P(Atrasado|Curta)} \times \text{P(Curta)} + \text{P(Atrasado|Sem Chuva)} \times \text{P(Sem Chuva)}$
+
+        P(Atrasado) $= 0.45 \times 0.10 + 0.30 \times 0.30 + 0.20 \times 0.60 = 0,255$.
+
+        Para calcular a probabilidade de não estar atrasado, poderiamos fazer o mesmo processo. Ou simplesmente:
+
+        P(No Horário) $= 1 - $ P(Atrasado) $= 0,745$. 
+
+        \item Qual é a interpretação do valor de probabilidade marcado na tabela da variável Ônibus?
+
+        \textbf{R:} Cada valor da tabela é uma probabilidade \textbf{condicional} do estado do Ônibus dado o estado da variável Chuva, isto é, $P(\text{Ônibus} \mid \text{Chuva})$. Por exemplo, o valor $0.45$ representa $P(\text{Atrasado} \mid \text{Longa})$: a probabilidade de o ônibus estar atrasado sabendo que a chuva foi longa. Cada linha corresponde a um estado de Chuva (Longa, Curta ou Sem Chuva) e soma $1$, pois, fixado o estado da chuva, o ônibus só pode estar atrasado ou no horário. Esses valores diferem das probabilidades exibidas na rede, que são marginais e não fixam o estado de Chuva.
+
+        \item Sabendo-se que o ônibus está atrasado, a inferência bayesiana pode atualizar as probabilidades de quais variáveis?
+
+        \textbf{R:} A evidência $\text{Ônibus} = \text{Atrasado}$ (isto é, $P(\text{Atrasado}) = 100\%$) permite atualizar as probabilidades de \textbf{duas} variáveis:
+
+        \begin{itemize}
+            \item \textbf{Atraso na aula} (nó filho): a informação se propaga no sentido das arestas (inferência causal). Como Atraso na aula depende diretamente de Ônibus, sua distribuição passa a ser $P(\text{Atraso} \mid \text{Ônibus} = \text{Atrasado})$, dada pela linha correspondente de sua tabela de probabilidade condicional.
+            \item \textbf{Chuva} (nó pai): a informação também se propaga no sentido contrário ao das arestas (inferência diagnóstica), por meio do teorema de Bayes:
+            \[
+            P(\text{Chuva} = c \mid \text{Atrasado}) = \frac{P(\text{Atrasado} \mid c)\, P(c)}{P(\text{Atrasado})}
+            \]
+            Com os valores da rede, temos:
+            \[
+            P(\text{Longa} \mid \text{Atrasado}) = \frac{0{,}45 \cdot 0{,}10}{0{,}255} \approx 17{,}65\%
+            \]
+            \[
+            P(\text{Curta} \mid \text{Atrasado}) = \frac{0{,}30 \cdot 0{,}30}{0{,}255} \approx 35{,}29\%
+            \]
+            \[
+            P(\text{Sem Chuva} \mid \text{Atrasado}) = \frac{0{,}20 \cdot 0{,}60}{0{,}255} \approx 47{,}06\%
+            \]
+            Ou seja, saber que o ônibus atrasou torna a chuva mais provável do que a distribuição a priori ($10\%$, $30\%$ e $60\%$).
+        \end{itemize}
+
+        \item Havendo atualização, isso significa que as respectivas tabelas de probabilidades condicionais são modificadas?
+
+        \textbf{R:} \textbf{Não.} As tabelas de probabilidade condicional (CPTs) são os \textbf{parâmetros} do modelo e permanecem inalteradas. Por exemplo, $P(\text{Atrasado} \mid \text{Longa}) = 0{,}45$ continua válido, independentemente da evidência observada. O que muda são as \textbf{crenças} (distribuições marginais a posteriori) exibidas nos nós, que passam a ser condicionadas à evidência, como $P(\text{Chuva} \mid \text{Atrasado})$ e $P(\text{Atraso} \mid \text{Atrasado})$. Em resumo, a inferência atualiza o que sabemos sobre o estado das variáveis naquele caso específico, e não as relações probabilísticas entre elas.
+        
+    \end{enumerate}
+\end{enumerate}
+
+\end{document}
