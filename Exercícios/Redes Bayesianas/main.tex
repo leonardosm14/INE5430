@@ -17,7 +17,7 @@
 
 \begin{document}
 
-\title{Exercícios - Redes Bayesianas - Conceitos}
+\title{Exercícios - Redes Bayesianas}
 \author{Leonardo Marques}
 \date{\today}
 
@@ -28,7 +28,7 @@
 
     \begin{figure}[htbp]
         \centering
-        \includegraphics[width=0.3\textwidth]{figures/image1.png}
+        \includegraphics[width=0.3\textwidth]{figures/1.png}
     \end{figure}
 
     \begin{enumerate}
@@ -100,8 +100,95 @@
         \item Havendo atualização, isso significa que as respectivas tabelas de probabilidades condicionais são modificadas?
 
         \textbf{R:} \textbf{Não.} As tabelas de probabilidade condicional (CPTs) são os \textbf{parâmetros} do modelo e permanecem inalteradas. Por exemplo, $P(\text{Atrasado} \mid \text{Longa}) = 0{,}45$ continua válido, independentemente da evidência observada. O que muda são as \textbf{crenças} (distribuições marginais a posteriori) exibidas nos nós, que passam a ser condicionadas à evidência, como $P(\text{Chuva} \mid \text{Atrasado})$ e $P(\text{Atraso} \mid \text{Atrasado})$. Em resumo, a inferência atualiza o que sabemos sobre o estado das variáveis naquele caso específico, e não as relações probabilísticas entre elas.
-        
     \end{enumerate}
+
+    \item Com base na sua experiência, elabore uma rede bayesiana (variáveis dependentes e independentes, estados e ligações - não é necessário elaborar as tabelas de probabilidades) para o contexto de campeonatos amadores de esportes. Modele no mínimo 6 variáveis e a maioria delas com mais do que 2 estados. Nesse contexto, o interesse principal é avaliar a chance de alguém (ou um time) disputando seu primeiro campeonato fique no pódio. Os fatores que mais influenciam atletas amadores são a ansiedade e a autoconfiança (ou moral). A quantidade de treinos por semana e a quantidade de simulados de competição estão relacionados e impactam na autoconfiança. Outro fator a ser considerado é a participação prévia em competições de outros esportes.
+
+    \textbf{R:} Nesse caso, podemos ter a seguinte modelagem:
+
+    \begin{table}[h]
+        \centering
+        \resizebox{\textwidth}{!}{
+        \begin{tabular}{|l|l|l|}
+        \hline
+        \textbf{Variável} & \textbf{Estados} & \textbf{Pais} \\
+        \hline
+        Treinos por semana & baixo, médio, alto & --- \\
+        \hline
+        Simulados de competição & nenhum, poucos, vários & Treinos por semana \\
+        \hline
+        Experiência em outros esportes & nenhuma, pouca, muita & --- \\
+        \hline
+        Autoconfiança & baixa, média, alta & Treinos por semana, Simulados, Experiência \\
+        \hline
+        Ansiedade & baixa, média, alta & Experiência, Simulados \\
+        \hline
+        Desempenho na competição & ruim, regular, bom & Autoconfiança, Ansiedade \\
+        \hline
+        \end{tabular}
+        }
+    \end{table}
+
+    \item Dadas as probabilidades a seguir (no mesmo contexto da questão anterior) elabore a respectiva rede bayesiana.
+
+    \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figures/image1.png}
+    \includegraphics[width=0.72\textwidth]{figures/image2.png}
+    \includegraphics[width=0.72\textwidth]{figures/image3.png}
+    \includegraphics[width=0.72\textwidth]{figures/image4.png}
+    \includegraphics[width=0.72\textwidth]{figures/image5.png}
+    \end{figure}
+
+    \newpage
+    \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{figures/image6.png}
+    \end{figure}
+
+    \textbf{R:} Nas tabelas dadas, percebemos que, nesse caso, as variáveis independentes são \texttt{Ansiedade}, \texttt{XP Judô}, e \texttt{Treinos Semana}. Então, na rede bayesiana, essas probabilidades não mudam.
+
+    Já para \texttt{Treinos Competição} tem como dependência a \texttt{Treinos Semana}. Portanto, temos as seguintes probabilidades:
+
+    $\text{P(Competição=0)} = 0.7\times0.6 + 0.2\times0.3+0.05\times0.1 = 0.485$.
+
+    $\text{P(Competição=1)} = 0.2\times0.6 + 0.5\times0.3+0.3\times0.1 = 0.30$.
+
+    $\text{P(Competição=2)} = 0.1\times0.6 + 0.3\times0.3+0.65\times0.1 = 0.215$.
+
+    \vspace{1em}
+    Para a variável \texttt{Moral}, temos a dependência de \texttt{XP Judô} e \texttt{Treinos Competição}. Como esses pais são independentes, cada termo da
+    soma é $P(\text{XP})\times P(\text{Comp})\times P(\text{Moral}\mid\text{XP},\text{Comp})$,
+    usando $P(\text{Comp}=0)=0.485$, $P(\text{Comp}=1)=0.30$ e $P(\text{Comp}=2)=0.215$:
+
+    $\text{P(Moral=Baixa)} = 0.8\times0.485\times0.5 + 0.15\times0.485\times0.35 + 0.05\times0.485\times0.3 + 0.8\times0.3\times0.3 + 0.15\times0.3\times0.15 + 0.05\times0.3\times0.1 + 0.8\times0.215\times0.25 + 0.15\times0.215\times0.1 + 0.05\times0.215\times0.05 = 0.35375$.
+
+    $\text{P(Moral=Normal)} = 0.8\times0.485\times0.35 + 0.15\times0.485\times0.45 + 0.05\times0.485\times0.5 + 0.8\times0.3\times0.4 + 0.15\times0.3\times0.5 + 0.05\times0.3\times0.4 + 0.8\times0.215\times0.4 + 0.15\times0.215\times0.3 + 0.05\times0.215\times0.25 = 0.386325$.
+
+    $\text{P(Moral=Alta)} = 0.8\times0.485\times0.15 + 0.15\times0.485\times0.2 + 0.05\times0.485\times0.2 + 0.8\times0.3\times0.3 + 0.15\times0.3\times0.35 + 0.05\times0.3\times0.5 + 0.8\times0.215\times0.35 + 0.15\times0.215\times0.6 + 0.05\times0.215\times0.7 = 0.259925$.
+
+    \vspace{1em}
+
+    Para \texttt{1o Campeonato}, temos a dependência de \texttt{Ansiedade} e \texttt{Moral}.
+    Como esses pais são independentes, cada termo da soma é
+    $P(\text{Ans})\times P(\text{Moral})\times P(\text{1o}\mid\text{Ans},\text{Moral})$,
+    usando $P(\text{Ans}=\text{Sim})=0.6$, $P(\text{Ans}=\text{Não})=0.4$,
+    $P(\text{Moral}=\text{Baixa})=0.35375$, $P(\text{Moral}=\text{Normal})=0.386325$
+    e $P(\text{Moral}=\text{Alta})=0.259925$:
+
+    $\text{P(1o=1o)} = 0.6\times(0.35375\times0.1 + 0.386325\times0.3 + 0.259925\times0.35) + 0.4\times(0.35375\times0.2 + 0.386325\times0.35 + 0.259925\times0.5)$
+
+    $\phantom{\text{P(1o=1o)}} = 0.6\times0.24224625 + 0.4\times0.33592625 = 0.27971825$.
+
+    $\text{P(1o=2o)} = 0.6\times(0.35375\times0.3 + 0.386325\times0.4 + 0.259925\times0.5) + 0.4\times(0.35375\times0.4 + 0.386325\times0.45 + 0.259925\times0.4)$
+
+    $\phantom{\text{P(1o=2o)}} = 0.6\times0.3906175 + 0.4\times0.41931625 = 0.402097$.
+
+    $\text{P(1o=3o)} = 0.6\times(0.35375\times0.6 + 0.386325\times0.3 + 0.259925\times0.15) + 0.4\times(0.35375\times0.4 + 0.386325\times0.2 + 0.259925\times0.1)$
+
+    $\phantom{\text{P(1o=3o)}} = 0.6\times0.36713625 + 0.4\times0.2447575 = 0.31818475$.
+
+
 \end{enumerate}
 
 \end{document}
