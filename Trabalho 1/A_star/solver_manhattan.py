@@ -20,7 +20,7 @@ class SolverManhattan:
         xf, yf = self.map.get_finish()
         
         # Heurística inicial
-        h_inicial = self._distance_manhattan(x, y)
+        h_inicial = self.heuristic(x, y)
         
         # Fila de prioridade (heap) - ordena por f(n) = g(n) + h(n)
         open_set: list[Node] = list()
@@ -48,7 +48,7 @@ class SolverManhattan:
             for (next_x, next_y, move_cost) in neighbors:
                 if (next_x, next_y) not in visited:
                     g_novo = current.g + move_cost
-                    h_novo = self._distance_manhattan(next_x, next_y)
+                    h_novo = self.heuristic(next_x, next_y)
                     heappush(open_set, Node(next_x, next_y, g_novo, h_novo))
         
         # Se não encontrou caminho
@@ -91,3 +91,6 @@ class SolverManhattan:
         finish_x, finish_y = self.map.get_finish()
         dist = abs(x - finish_x) + abs(y - finish_y)
         return dist
+    
+    def heuristic(self, x: int, y: int) -> int:
+        return self._distance_manhattan(x, y)
