@@ -1,0 +1,380 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Exercícios - Ontologias}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item Dada a ontologia a seguir, o que será inferido acerca dos indivíduos? (como eles serão classificados?)
+
+    \begin{itemize}
+        \item Classe \texttt{Instrumento Musical}.
+        \item Relação \texttt{tocaInstrumento}
+        \begin{itemize}
+            \item Imagem: \texttt{Instrumento Musical}
+        \end{itemize}
+
+        \item Indivíduo \texttt{Fulano}
+        \begin{itemize}
+            \item Tipo: vazio
+            \item Relações:
+            \begin{itemize}
+                \item \texttt{tocaInstrumento}: \texttt{Violino2}
+            \end{itemize}
+        \end{itemize}
+
+        \item Indivíduo \texttt{Violino2}
+        \begin{itemize}
+            \item Tipo: vazio
+            \item Relações: vazio
+        \end{itemize}
+    \end{itemize}
+
+    \textbf{R:} Nesse caso, temos que o indivíduo \texttt{Violino2} será inferido como \texttt{Instrumento Musical} automaticamente pela ontologia. Não há mais informações para realizar inferências acerta do indivíduo \texttt{Fulano}.
+
+    \item Considerando-se a seguinte ontologia:
+
+    \begin{itemize}
+        \item Classe \texttt{CarroPopular}.
+        \item Classe \texttt{DonoDeCarroPopular}.
+        \item Relação \texttt{proprietário}:
+        \begin{itemize}
+            \item (vazio)
+        \end{itemize}
+        \item Relação \texttt{donosAnteriores}:
+        \begin{itemize}
+            \item (vazio)
+        \end{itemize}
+            \item Indivíduo \texttt{UnoPlacaX}:
+        \begin{itemize}
+            \item Tipo: (vazio)
+            \item Relações:
+            \begin{itemize}
+                \item \texttt{proprietário}: \texttt{Pessoa4}
+                \item \texttt{donosAnteriores}: 3
+            \end{itemize}
+        \end{itemize}
+            \item Indivíduo \texttt{Pessoa4}:
+        \begin{itemize}
+            \item Tipo: (vazio)
+            \item Relações: (vazio)
+        \end{itemize}
+    \end{itemize}
+
+    \begin{enumerate}
+        \item Crie uma nova relação.
+
+        \textbf{R:} Vamos criar a relação \texttt{possuiCarroPopular}:
+
+        \texttt{domain(possuiCarroPopular)} = \texttt{DonoDeCarroPopular}
+
+        \texttt{range(possuiCarroPopular)} = \texttt{CarroPopular}
+
+        \item Adicione-a ao indivíduo \texttt{Pessoa4} de tal forma que, apenas com essa relação, seja inferido que o tipo desse indivíduo é \texttt{DonoDeCarroPopular} e que o indivíduo \texttt{UnoPlacaX} seja inferido como sendo do tipo \texttt{CarroPopular}.
+
+        \textbf{R:} Ficaria:        
+
+        \begin{itemize}
+        \item Indivíduo \texttt{Pessoa4}:
+            \begin{itemize}
+                \item Tipo: (vazio)
+                \item Relações:
+                \begin{itemize}
+                    \item \texttt{possuiCarroPopular}: \texttt{UnoPlacaX} 
+                \end{itemize}
+            \end{itemize}
+        \end{itemize}
+
+        Isso é o suficiente para inferirmos que \texttt{UnoPlacaX} é \texttt{CarroPopular} e que \texttt{Pessoa4} é \texttt{DonoCarroPopular}.
+
+    \end{enumerate}
+
+    \item Considerando-se as seguintes declarações (em formato gráfico):
+
+    \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[
+            node/.style={
+                draw,
+                fill=blue!10,
+                circle,
+                minimum size=2.5cm
+            }
+        ]
+
+            % Indivíduos
+            \node[node] (n1) {\texttt{iPhone123}};
+            \node[node, right=3cm of n1] (n2) {\texttt{João}};
+
+            % Tipos
+            \node[below=-.1em of n1] (t1) {\texttt{Type: Celular}};
+            \node[below=-.1em of n2] (t2) {\texttt{Type: Pessoa}};
+
+            % Relação
+            \draw[->] (n1) -- node[above] {\texttt{possuídoPor}} (n2);
+
+        \end{tikzpicture}
+    \end{figure}
+
+    \begin{enumerate}
+        \item Tendo em vista que os indivíduos associados pela relação \texttt{possuidoPor} possuem tipos já definidos, isso estabelece por inferência o Domínio e Imagem da relação \texttt{possuídoPor}?
+
+        \textbf{R:} Não. Domínio e imagem são axiomas do esquema (TBox) e precisam ser declarados explicitamente; eles não são inferidos a partir de uma única instância (ABox). O fato de \texttt{iPhone123} ser \texttt{Celular} e \texttt{João} ser \texttt{Pessoa} é apenas uma observação particular, compatível com qualquer domínio/imagem (ou nenhum) que venha a ser definido depois. Um
+        reasoner OWL não generaliza por indução dos indivíduos para a classe.
+
+        \item Ao adicionarmos Domínio: \texttt{ObjetoQualquer} à relação \texttt{possuidoPor}, o que acontece com nossas declarações? Permanecem válidas? Algo novo é inferido? Ou substituído?
+
+        \textbf{R:} As declarações continuam válidas (não há contradição, pois nada impede que \texttt{iPhone123} tenha mais de um tipo). O que é inferido é que o indivíduo \texttt{iPhone123}, por ser sujeito de \texttt{possuidoPor}, passa a ser também do tipo \texttt{ObjetoQualquer}, além de \texttt{Celular}.
+    \end{enumerate}
+
+    \item Considere a seguinte ontologia:
+    \begin{itemize}
+        \item Classe \texttt{Músico}:
+        \begin{itemize}
+            \item \texttt{Equivalent To}: \texttt{toca some Instrumento}
+        \end{itemize}
+        \item Relação \texttt{toca}:
+        \begin{itemize}
+            \item (vazio)
+        \end{itemize}
+        \item Indivíduo \texttt{Andreas}:
+        \begin{itemize}
+            \item Tipo: (vazio)
+            \item Relações:
+            \begin{itemize}
+                \item \texttt{toca}: \texttt{umaGuitarra}
+            \end{itemize}
+        \end{itemize}
+        \item Indivíduo \texttt{Max}:
+        \begin{itemize}
+            \item Tipo: (vazio)
+            \item Relações:
+            \begin{itemize}
+                \item \texttt{toca}: \texttt{outraGuitarra}
+            \end{itemize}
+        \end{itemize}
+        \item Indivíduo \texttt{umaGuitarra}:
+        \begin{itemize}
+            \item Tipo: (vazio)
+            \item Relações:
+            \begin{itemize}
+                \item (vazio)
+            \end{itemize}
+        \end{itemize}
+        \item Indivíduo \texttt{outraGuitarra}:
+        \begin{itemize}
+            \item Tipo: \texttt{Instrumento}
+            \item Relações:
+            \begin{itemize}
+                \item (vazio)
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+
+    \begin{enumerate}
+        \item O que será inferido acerca dos indivíduos \texttt{Andreas} e \texttt{Max}?
+
+        \textbf{R:} Podemos inferir que \texttt{Max} é do tipo \texttt{Músico}, visto que a \texttt{outraGuitarra} é um \texttt{Instrumento}. Quanto à \texttt{Andreas}, não podemos realizar a inferência, visto que não sabemos o tipo de \texttt{umaGuitarra}.
+
+        \item Caso a imagem da relação toca seja definida como \texttt{Instrumento}, há alguma mudança na inferência da letra a)?
+
+        \textbf{R:} Sim. Nesse caso, seria possível inferir que \texttt{Andreas} também é do tipo \texttt{Músico}, já que, com \texttt{range(toca) = Instrumento}, torna-se possível (e necessário) inferir que \texttt{umaGuitarra} é do tipo \texttt{Instrumento} através da relação \texttt{toca}, satisfazendo assim \texttt{toca some Instrumento}.
+
+        \item Dada a classe \texttt{MúsicoProfissional}, defina/crie um indivíduo cujo tipo seja inferido como \texttt{MúsicoProfissional}.
+
+        \begin{itemize}
+            \item Classe \texttt{MúsicoProfissional}
+            \begin{itemize}
+            \item \texttt{Equivalent To}: \texttt{Músico and (tocaNaBanda some Banda)}
+            \item \texttt{Subclass Of}: \texttt{toca some Instrumento}
+            \end{itemize}
+        \end{itemize}
+
+        \textbf{R:} Nesse caso, podemos criar um indivíduo \texttt{Fulano} tal que:
+
+        \begin{itemize}
+            \item Indivíduo \texttt{Fulano}
+            \begin{itemize}
+                \item Tipo: (vazio)
+                \item Relações:
+                \begin{itemize}
+                    \item \texttt{toca}: \texttt{outraGuitarra}
+                    \item \texttt{tocaNaBanda}: \texttt{umaBanda}
+                \end{itemize}
+            \end{itemize}
+        \end{itemize}
+
+        (Considerando que \texttt{umaBanda} existe e é do tipo \texttt{Banda}.) 
+
+        Com isso, apenas pela relação \texttt{toca}, teríamos que \texttt{Fulano} é músico -- visto que \texttt{outraGuitarra} é \texttt{Instrumento}. Todavia, precisamos nos certificar que ele \texttt{tocaNaBanda}, e que \texttt{umaBanda} seja do tipo \texttt{Banda}, para que ele seja \texttt{MúsicoProfissional}.
+
+        \item Dada a classe \texttt{MultiInstrumentista}, e os indivíduos a seguir. O indivíduo \texttt{Tommy} será inferido como \texttt{MultiInstrumentista}? Justifique sua resposta e, em caso negativo, explique o que precisaria ser modificado para que essa inferência ocorresse.
+
+        \begin{itemize}
+            \item Classe \texttt{MultiInstrumentista}
+            \begin{itemize}
+            \item \texttt{Equivalent To}: \texttt{toca min 2 Instrumento}
+            \end{itemize}
+            \item Indivíduo \texttt{Tommy}
+            \begin{itemize}
+                \item Tipo: (vazio)
+                \item Relações:
+                \begin{itemize}
+                    \item \texttt{toca}: \texttt{umaBateria}
+                    \item \texttt{toca}: \texttt{umBaixo}
+                \end{itemize}
+            \end{itemize}
+            \item Indivíduo \texttt{umaBateria}
+                \begin{itemize}
+                \item Tipo: \texttt{Instrumento}
+                \item Relações:
+                \begin{itemize}
+                    \item (vazio)
+                \end{itemize}
+            \end{itemize}
+            \item Indivíduo \texttt{umBaixo}
+                \begin{itemize}
+                \item Tipo: \texttt{Instrumento}
+                \item Relações:
+                \begin{itemize}
+                    \item (vazio)
+                \end{itemize}
+            \end{itemize}
+        \end{itemize}
+
+        \textbf{R:} Não. Embora \texttt{umaBateria} e \texttt{umBaixo} sejam ambos do tipo \texttt{Instrumento}, OWL não adota a suposição de nomes únicos (\emph{Unique Name Assumption}) por padrão: nada impede, do ponto de vista lógico, que \texttt{umaBateria} e \texttt{umBaixo} sejam o mesmo indivíduo com dois nomes diferentes. Nesse caso, \texttt{Tommy} estaria ligado por \texttt{toca} a apenas um instrumento distinto, não dois, e \texttt{toca min 2 Instrumento}não seria satisfeito. Como o reasoner não pode garantir que são indivíduos diferentes, ele não
+        realiza a inferência.
+
+        Para que \texttt{Tommy} seja inferido como \texttt{MultiInstrumentista}, é preciso declarar que os dois indivíduos são distintos, por exemplo com o axioma \texttt{DifferentFrom(umaBateria, umBaixo)} (ou declarar todos os instrumentos como \texttt{AllDifferent}). Só com essa garantia o reasoner pode contar dois instrumentos distintos ligados a \texttt{Tommy} e satisfazer a cardinalidade mínima da equivalência.
+    \end{enumerate}
+
+    \item As definições a seguir fazem parte de uma ontologia:
+    \begin{itemize}
+        \item Todo chá verde apresenta no mínimo dois sabores.
+        \item Oolong apresenta Jasmim.
+        \item Oolong apresenta Baunilha.
+        \item Oolong e Jasmim são indivíduos da classe \textit{Thing}.
+    \end{itemize}
+
+    A partir dessas definições, queremos \textbf{inferir} as seguintes informações:
+    \begin{enumerate}
+        \item Oolong é um chá verde;
+        \item Jasmim é apresentado por Oolong; e
+        \item Baunilha é um sabor.
+    \end{enumerate}
+
+    Dadas as definições e as inferências desejadas:
+
+    \begin{enumerate}
+        \item Identifique as \textbf{classes, relações e indivíduos} da ontologia.
+
+        \textbf{R:} Temos o seguinte, a partir do texto inicial:
+
+        \begin{itemize}
+            \item Classe \texttt{Thing}
+            \item Classe \texttt{CháVerde}
+            \begin{itemize}
+                \item \texttt{Equivalent To}: \texttt{apresenta min 2 Sabor}
+            \end{itemize}
+            \item Classe \texttt{Sabor}
+            \item Relação: \texttt{apresenta}
+            \item Relação: \texttt{apresentadoPor}
+            \item Indivíduo \texttt{Baunilha}
+            \item Indivíduo \texttt{Jasmim}
+            \begin{itemize}
+                \item Tipo: \texttt{Thing}
+            \end{itemize}
+            \item Indivíduo \texttt{Oolong}
+                \begin{itemize}
+                    \item Tipo: \texttt{Thing}
+                    \item Relação:
+                    \begin{itemize}
+                        \item \texttt{apresenta}: \texttt{Jasmim}
+                        \item \texttt{apresenta}: \texttt{Baunilha}
+                    \end{itemize}
+                \end{itemize}
+        \end{itemize}
+        
+        \item Defina os elementos identificados anteriomente de modo que as inferências a), b) e c) sejam realizadas.
+
+        \textbf{R:} Para realizar as inferências, precisamos modificar os objetos para:
+
+        \begin{itemize}
+            \item Classe \texttt{Thing}
+            \item Classe \texttt{CháVerde}
+            \begin{itemize}
+                \item \texttt{Equivalent To}: \texttt{apresenta min 2 Sabor}
+            \end{itemize}
+            \item Classe \texttt{Sabor}
+            \item Relação: \texttt{apresenta}
+            \begin{itemize}
+                \item Imagem: \texttt{Sabor}
+            \end{itemize}
+            \item Relação: \texttt{apresentadoPor}
+            \begin{itemize}
+                \item \texttt{Inverse Of}: \texttt{apresenta}
+            \end{itemize}
+            \item Indivíduo \texttt{Baunilha}
+            \item Indivíduo \texttt{Jasmim}
+            \begin{itemize}
+                \item Tipo: \texttt{Thing}
+                \item \texttt{Different From}: \texttt{Baunilha}
+            \end{itemize}
+            \item Indivíduo \texttt{Oolong}
+                \begin{itemize}
+                    \item Tipo: \texttt{Thing}
+                    \item Relação:
+                    \begin{itemize}
+                        \item \texttt{apresenta}: \texttt{Jasmim}
+                        \item \texttt{apresenta}: \texttt{Baunilha}
+                    \end{itemize}
+                \end{itemize}
+        \end{itemize}
+
+        Com essas modificações, temos o suficiente para fazer as inferências:
+
+        \begin{itemize}
+            \item \textbf{Oolong é um chá verde:} verdadeiro. \texttt{Oolong} apresenta
+            \texttt{Jasmim} e \texttt{Baunilha}, ambos inferidos como \texttt{Sabor}
+            (pela imagem de \texttt{apresenta}) e declarados distintos entre si (por
+            \texttt{DifferentFrom}). Assim, \texttt{Oolong} satisfaz
+            \texttt{apresenta min 2 Sabor} e é classificado como \texttt{CháVerde} pela
+            equivalência.
+            \item \textbf{Jasmim é apresentado por Oolong:} correto, pois
+            \texttt{apresentadoPor} é declarada como inversa de \texttt{apresenta}. Como
+            \texttt{Oolong apresenta Jasmim} é uma asserção existente, o reasoner infere
+            automaticamente \texttt{Jasmim apresentadoPor Oolong}, sem necessidade de
+            domínio ou imagem nessa relação.
+            \item \textbf{Baunilha é um sabor:} correto, pois \texttt{Baunilha} é objeto
+            da relação \texttt{apresenta}, cuja imagem é \texttt{Sabor}. Isso força o
+            reasoner a inferir \texttt{Baunilha} como \texttt{Sabor} (o mesmo vale, como
+            efeito colateral, para \texttt{Jasmim}).
+        \end{itemize}
+
+    \end{enumerate}
+
+
+
+
+\end{enumerate}
+
+\end{document}
