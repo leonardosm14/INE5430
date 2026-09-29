@@ -1,0 +1,28 @@
+"""
+* Arquivo: main.py - ponto de entrada da aplicação
+* Autores: Leonardo Marques & Pedro Gimenez
+* INE5430 - Inteligência Artificial - 2026/2
+"""
+
+# Bibliotecas
+from argparse import ArgumentParser
+from pathlib import Path
+from dataclasses import dataclass
+
+# Interno
+from utils import read_file
+from map import Map
+
+if __name__ == "__main__":
+    # Lógica de parsing para capturar JSON de entrada
+    parser = ArgumentParser(description="Parser de entrada da aplicação.")
+    parser.add_argument("--input", '-i', help="Caminho para o JSON de entrada.")
+    args = parser.parse_args()
+
+    # Lê mapa de .txt
+    file_path = Path(args.input)
+    file_content = read_file(file_path=file_path)
+
+    # Instancia Map e constrói a partir do file_content
+    map = Map()
+    map.build_map(map=file_content)
