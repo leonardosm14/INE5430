@@ -12,6 +12,7 @@ from dataclasses import dataclass
 # Interno
 from utils import read_file
 from map import Map
+from solver_manhattan import SolverManhattan
 
 if __name__ == "__main__":
     # Lógica de parsing para capturar JSON de entrada
@@ -26,3 +27,11 @@ if __name__ == "__main__":
     # Instancia Map e constrói a partir do file_content
     map = Map()
     map.build_map(map=file_content)
+
+    # Resolvedor (solver)
+    solver = SolverManhattan(map)
+
+    # Resolve com heurística de Manhattan, retorna custo total
+    real_cost, manhattan_cost = solver.solve()
+    print(f"{real_cost}")
+    print(f"{manhattan_cost}")
