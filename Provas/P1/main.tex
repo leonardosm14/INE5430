@@ -1,0 +1,326 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+\usepackage{emoji}
+
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Prova 1 - INE5430}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item Dado o grafo abaixo, o qual representa um espaço de estados da aplicação do algoritmo MinMax em um jogo, simule a execução passo a passo do algoritmo com podas, anotando os valores de alpha e beta dos nodos N1 a N8, registrando também as atualizações quando ocorrerem. Informe também qual é o retorno do algoritmo e quais jogadas foram podadas.
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.6\textwidth]{figures/image2.png}
+    \end{figure}
+
+    Vamos executar o algoritmo, inicializando as variáveis $\alpha = -\infty, \beta = +\infty$ e descendo no grafo com busca em profundidade. Ao final, o valor de utilidade retornado é 8, e as jogadas podadas são a 12 e 18.
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.8\textwidth]{figures/1-resolucao.png}
+    \end{figure}
+
+    \item No problema a seguir, o robô \emoji{robot} deve chegar ao objetivo \emoji{dart} com o menor número de movimentos possível. Cada movimento move o robô em uma posição e pode ser realizado na vertical, horizontal, esquerda e direita. As posições marcadas em cinza são paredes e o robô não consegue movimentar-se a elas. Caso o robô movimente-se a uma posição com uma bomba \emoji{bomb}, recebe uma penalidade de 5 movimentos.
+
+    \begin{figure}[htbp]
+        \centering
+
+        % Cenário 1
+        \begin{tikzpicture}
+            % Casas cinzas
+            \fill[gray!40] (1,2) rectangle (2,3); % (b,3)
+            \fill[gray!40] (2,2) rectangle (3,3); % (c,3)
+            \fill[gray!40] (2,3) rectangle (3,4); % (c,4)
+            \fill[gray!40] (2,4) rectangle (3,5); % (c,5)
+
+            % Grade
+            \draw (0,0) grid (5,5);
+
+            % Valores à esquerda
+            \foreach \y/\value in {4.5/5, 3.5/4, 2.5/3, 1.5/2, 0.5/1}
+                \node at (-0.5,\y) {\value};
+
+            % Valores embaixo
+            \foreach \x/\value in {0.5/a, 1.5/b, 2.5/c, 3.5/d, 4.5/e}
+                \node at (\x,-0.5) {\value};
+
+            % Elementos
+            \node at (0.5,4.5) {\emoji{robot}};
+            \node at (3.5,2.5) {\emoji{bomb}};
+            \node at (4.5,3.5) {\emoji{dart}};
+        \end{tikzpicture}
+        \hspace{1cm}
+        % Cenário 2
+        \begin{tikzpicture}
+            % Casas cinzas
+            \fill[gray!40] (2,0) rectangle (3,1); % (c,1)
+            \fill[gray!40] (2,2) rectangle (3,3); % (c,3)
+            \fill[gray!40] (2,4) rectangle (3,5); % (c,5)
+            \fill[gray!40] (3,3) rectangle (4,4); % (d,4)
+
+            % Grade
+            \draw (0,0) grid (5,5);
+
+            % Valores à esquerda
+            \foreach \y/\value in {4.5/5, 3.5/4, 2.5/3, 1.5/2, 0.5/1}
+                \node at (-0.5,\y) {\value};
+
+            % Valores embaixo
+            \foreach \x/\value in {0.5/a, 1.5/b, 2.5/c, 3.5/d, 4.5/e}
+                \node at (\x,-0.5) {\value};
+
+            % Elementos
+            \node at (0.5,3.5) {\emoji{robot}}; % (a,4)
+            \node at (1.5,2.5) {\emoji{bomb}};  % (b,3)
+            \node at (3.5,2.5) {\emoji{bomb}};  % (d,3)
+            \node at (4.5,3.5) {\emoji{dart}};  % (e,4)
+        \end{tikzpicture}
+
+    \end{figure}
+
+     Considerando-se o uso do algoritmo A* neste cenário responda: 
+
+    \begin{enumerate}
+        \item Apresente uma heurística admissível com no mínimo dois critérios para o cálculo. Especifique qual é a entrada da função e todo o cálculo necessário para a computação da heurística. Pode ser uma função matemática ou um algoritmo. Em qualquer um dos casos é necessário descrever quais aspectos precisam ser considerados e como eles traduzem-se para um valor numérico (apresente os valores e justifique brevemente sua proposta).
+
+        \textbf{R:} Entrada da função: posição atual $n=(x,y)$, posição do objetivo
+        $g=(x_g,y_g)$ e o conjunto de paredes $W$.
+
+        \textbf{Critério 1 (distância de Manhattan):}
+        $h_1(n) = |x - x_g| + |y - y_g|$.
+        Cada movimento altera uma coordenada em uma unidade, então nenhum caminho pode
+        ser menor que $h_1$. Paredes e bombas só podem aumentar o custo real, logo
+        $h_1$ nunca superestima.
+
+        \textbf{Critério 2 (parede bloqueando linha reta):}
+        se $n$ e $g$ estão na mesma linha (ou coluna) e há uma parede entre eles nessa
+        linha (ou coluna), então $h_2(n) = 2$, senão $h_2(n) = 0$.
+        Contornar a parede exige ao menos um passo para fora da linha e um de volta,
+        ou seja, no mínimo 2 movimentos extras.
+
+        \textbf{Heurística final:} $h(n) = h_1(n) + h_2(n)$.
+
+        As bombas não entram no cálculo, pois o robô pode contorná-las em alguns
+        casos, e somar 5 poderia superestimar o custo (perdendo a admissibilidade).
+
+        \textbf{Valores no estado inicial:}
+        Cenário 1: $h = |0-4| + |5-4| = 5 \le 9$ (custo real).
+        Cenário 2: $h = 4 + 0 + 2 = 6 \le 8$ (a parede em d4 está entre a4 e e4).
+
+        \item Utilize os cenários 1 e 2 para avaliar a precisão e a admissibilidade da sua heurística.
+
+        \textbf{R:} Em cada cenário, calculamos $h(n)$ nos estados do caminho ótimo e
+        comparamos com o custo real restante $h^*(n)$.
+
+        \begin{center}
+        \begin{tabular}{|c|c|c|c|c|}
+        \hline
+         & \multicolumn{2}{c|}{\textbf{Cenário 1}} & \multicolumn{2}{c|}{\textbf{Cenário 2}} \\
+        \hline
+        \textbf{Estado} & $h$ & $h^*$ & $h$ & $h^*$ \\
+        \hline
+        a5 & 5 & 9 & --- & --- \\
+        a4 & 6 & 8 & 6 & 8 \\
+        a3 & 5 & 7 & 5 & 7 \\
+        a2 & 6 & 6 & 6 & 6 \\
+        b2 & 5 & 5 & 5 & 5 \\
+        c2 & 4 & 4 & 4 & 4 \\
+        d2 & 3 & 3 & 3 & 3 \\
+        e2 & 2 & 2 & 2 & 2 \\
+        e3 & 1 & 1 & 1 & 1 \\
+        e4 & 0 & 0 & 0 & 0 \\
+        \hline
+        \end{tabular}
+        \end{center}
+
+        \textbf{Admissibilidade:} em todos os estados avaliados $h(n)\le h^*(n)$. Isso vale em
+        geral: $h_1$ é a distância de Manhattan, que nenhum caminho consegue vencer, e $h_2=2$
+        só é somado quando uma parede bloqueia a linha (ou coluna) reta até o objetivo, o que
+        obriga a sair da linha e voltar, isto é, pelo menos 2 movimentos extras. Paredes e
+        bombas só podem aumentar o custo real. Em estados fora do caminho ótimo também vale:
+        por exemplo, no cenário 1, $h(\text{d3})=2=h^*(\text{d3})$; no cenário 2,
+        $h(\text{b4})=5\le 9$ e $h(\text{c4})=4\le 10$.
+
+        \textbf{Consistência:} a heurística também é consistente, pois cada movimento custa
+        pelo menos 1 e $h$ varia no máximo 1 por movimento. Ao sair da linha bloqueada, $h_1$
+        aumenta 1 e $h_2$ cai 2, então $h$ cai 1.
+
+        \textbf{Precisão:}
+        no estado inicial, o cenário 1 tem $h=5$ contra $h^*=9$ (razão $5/9\approx 0.56$),
+        e o cenário 2 tem $h=6$ contra $h^*=8$ (razão $6/8=0.75$).
+        A heurística é exata a partir de a2, onde não há mais paredes no caminho, e subestima
+        no início porque ignora o desvio pelas paredes da coluna c (e, no cenário 2, também
+        os becos sem saída).
+
+        \item No cenário 2, o uso da sua heurística garante que a posição c4 não será visitada? 
+
+        \textbf{R:} Não. Executando o A* no cenário 2 (custo ótimo $C^*=8$):
+
+        \begin{itemize}
+          \item a4: $g=0$, $h=6$, $f=6$. Seus vizinhos a3, b4 e a5 têm todos $f=6$.
+          \item b4: $g=1$, $h=5$, $f=6$. Seu vizinho c4 tem $g=2$, $h=4$, $f=6$.
+          \item c4: $f=6<8=C^*$.
+        \end{itemize}
+
+        Como $f(\text{c4})=6$ é menor que o custo ótimo 8, o A* obrigatoriamente expande c4
+        (assim como b4, a5 e b5) antes de expandir o objetivo, mesmo com desempate favorável.
+        c4 é um beco sem saída (c3, c5 e d4 são paredes), então essa expansão é desperdício,
+        mas não afeta a otimalidade.
+
+        Para garantir que c4 não fosse visitada, seria preciso $h(\text{c4})\ge 7$ (pois
+        $g=2$ e $f$ precisaria ser maior que 8). A heurística proposta só detecta o bloqueio
+        em linha reta, não o beco sem saída. Uma alternativa admissível é usar como $h$ o menor
+        caminho até o objetivo ignorando as bombas (busca em largura só com paredes): ela dá
+        $h(\text{c4})=10$, portanto $f=12>8$, e c4 nunca seria expandida.
+    \end{enumerate}
+
+    \item As regras abaixo referem-se a conceitos e relações do domínio de uma loja. Modele cada regra utilizando classes e relações em OWL* e, para cada regra, apresente um exemplo de indivíduo cujo tipo seja inferido conforme a regra. Para cada resposta, apresente separadamente as classes, relações e indivíduo(s) de exemplo.  
+    \begin{enumerate}
+        \item Qualquer coisa que é vendida é um produto.
+
+        \textbf{R:} A modelagem seria:
+
+        \begin{itemize}
+            \item Classe \texttt{Produto}
+            \item Relação \texttt{vende}
+            \begin{itemize}
+                \item Imagem: \texttt{Produto}
+            \end{itemize}
+        \end{itemize}
+
+        Com isso, podemos criar o seguinte indivíduo para inferir seu tipo:
+
+        \begin{itemize}
+            \item Indivíduo \texttt{Celular}
+            \item Indivíduo \texttt{Loja}
+            \begin{itemize}
+                 \item Relações:
+                 \begin{itemize}
+                     \item \texttt{vende}: \texttt{Celular}
+                 \end{itemize}
+             \end{itemize}
+        \end{itemize}
+
+        Logo, podemos inferir que \texttt{Celular} é um \texttt{Produto}, por via da
+        relação \texttt{Loja vende Celular}, visto que a imagem de \texttt{vende} é
+        \texttt{Produto}.
+
+        \item Um cliente regular é um cliente que compra no mínimo dois produtos.
+
+        \textbf{R:} Precisamos nos atentar que os produtos comprados são diferentes. A modelagem seria a seguinte:
+
+        \begin{itemize}
+            \item Classe \texttt{Produto}
+            \item Classe \texttt{ClienteRegular}
+            \begin{itemize}
+                \item \texttt{Equivalent To}: \texttt{compra min 2 Produto}
+            \end{itemize}
+            \item Relação \texttt{compra}
+            \begin{itemize}
+                \item Imagem: \texttt{Produto}
+            \end{itemize}
+        \end{itemize}
+
+        E para inferir um indivíduo da classe \texttt{ClienteRegular}:
+
+        \begin{itemize}
+            \item Indivíduo \texttt{Alice}
+            \begin{itemize}
+                \item Relações:
+                \begin{itemize}
+                    \item \texttt{compra}: \texttt{Laranja}
+                    \item \texttt{compra}: \texttt{Maçã}
+                \end{itemize}
+            \end{itemize}
+            \item Indivíduo \texttt{Laranja}
+            \item Indivíduo \texttt{Maçã}
+            \begin{itemize}
+                \item \texttt{Different From}: \texttt{Laranja} 
+            \end{itemize}
+        \end{itemize}
+
+        Com isso, conseguimos inferir que \texttt{Laranja} e \texttt{Maçã} são do tipo \texttt{Produto}, pois a imagem de \texttt{compra} é \texttt{Produto}, e que \texttt{Alice} é do tipo \texttt{ClienteRegular}, visto que respeita equivalência de \texttt{compra min 2 Produto} (diferentes).
+
+        \item Um cupom especial pode ser utilizado apenas por clientes vip.
+
+        \textbf{R:} Primeiro, vamos modelar as classes e relações:
+
+        \begin{itemize}
+            \item Classe \texttt{ClienteVIP}
+            \item Classe \texttt{CupomEspecial}
+            \item Relação \texttt{utiliza}
+            \begin{itemize}
+                \item Domínio: \texttt{ClienteVIP}
+                \item Imagem: \texttt{CupomEspecial}
+            \end{itemize}
+        \end{itemize}
+
+        Agora, podemos criar os indivíduos:
+
+        \begin{itemize}
+            \item Indivíduo \texttt{João}
+            \begin{itemize}
+                \item Relações:
+                \begin{itemize}
+                    \item \texttt{utiliza}: \texttt{cupom10}
+                \end{itemize}
+            \end{itemize}
+            \item Indivíduo \texttt{cupom10}
+        \end{itemize}
+
+        Com isso, já temos o suficiente para inferir que \texttt{João} é
+        \texttt{ClienteVIP}, pois o domínio de \texttt{utiliza} é \texttt{ClienteVIP};
+        e que \texttt{cupom10} é \texttt{CupomEspecial}, pois a imagem de \texttt{utiliza}
+        é \texttt{CupomEspecial}.
+    \end{enumerate}
+
+    \item Considerando-se a seguinte rede bayesiana, na qual modela-se quando João ou Maria ligam para a polícia em função do alarme de suas casas disparar, responda a seguinte pergunta:
+
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.6\textwidth]{figures/image1.png}
+    \end{figure}
+
+    Tendo-se a evidência de que Maria ligou para a polícia (MariaLiga=Sim), as probabilidades totais em algumas variáveis serão atualizadas. Isso significa que essas variáveis têm sua probabilidade condicionada à MariaLiga? Explique brevemente. 
+
+    \textbf{R:} Sim. Formalmente, cada probabilidade atualizada nada mais é do que
+    $P(X \mid \text{MariaLiga}=\text{Sim})$, ou seja, está condicionada à evidência
+    observada. Isso acontece com \texttt{Roubo}, \texttt{Tremor}, \texttt{Alarme} e
+    também com \texttt{JoaoLiga}, mesmo essa última não sendo ascendente nem
+    descendente de \texttt{MariaLiga}.
+
+    O mecanismo é a propagação de evidência por caminhos não bloqueados (ativos) na
+    rede, e não apenas relações de causa e efeito diretas: como \texttt{Alarme} não
+    foi observado, os caminhos \texttt{Roubo}~$\to$~\texttt{Alarme}~$\to$~\texttt{MariaLiga}
+    e \texttt{Tremor}~$\to$~\texttt{Alarme}~$\to$~\texttt{MariaLiga} ficam abertos, e a
+    evidência propaga-se ``para trás'' (raciocínio diagnóstico), atualizando
+    \texttt{Alarme}, \texttt{Roubo} e \texttt{Tremor}. Como \texttt{Alarme} continua
+    não observado, o caminho \texttt{MariaLiga} $\leftarrow$ \texttt{Alarme}
+    $\to$ \texttt{JoaoLiga} também permanece ativo, e a atualização de
+    \texttt{Alarme} se propaga ``para frente'' até \texttt{JoaoLiga}. Se
+    \texttt{Alarme} tivesse sido observado diretamente, esse último caminho seria
+    bloqueado, e \texttt{JoaoLiga} não seria afetado pela evidência em
+    \texttt{MariaLiga}.
+ 
+\end{enumerate}
+
+\end{document}
