@@ -6,6 +6,8 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+
+# Classe de Nodo utilizado nos algoritmos de busca (A*)
 @dataclass
 class Node:
     x: int
