@@ -29,9 +29,9 @@ if __name__ == "__main__":
     map.build_map(map=file_content)
 
     # Resolvedor (solver)
-    solver = SolverManhattan(map)
+    solver_m = SolverManhattan(map)
 
     # Resolve com heurística de Manhattan, retorna custo total
-    real_cost, manhattan_cost = solver.solve()
+    real_cost, manhattan_cost = solver_m.solve()
     print(f"{real_cost}")
     print(f"{manhattan_cost}")
