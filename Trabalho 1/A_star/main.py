@@ -26,7 +26,7 @@ if __name__ == "__main__":
     file_content = read_file(file_path=file_path)
 
     # Instancia Map e constrói a partir do file_content
-    map = Map()
+    map = Map(map=file_content)
     map.build_map(map=file_content)
 
     # Resolvedor (solver) - Manhattan

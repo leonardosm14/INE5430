@@ -4,12 +4,11 @@
 * INE5430 - Inteligência Artificial - 2026/2
 """
 
-from dataclasses import dataclass
 from solver_manhattan import SolverManhattan
 
 # Criamos Solver herdando de SolverManhattan, para reutilizar solve() e
 # demais métodos, sobrescrevendo apenas a heurística
-@dataclass
+
 class Solver(SolverManhattan):
 
     def heuristic(self, x: int, y: int) -> int:

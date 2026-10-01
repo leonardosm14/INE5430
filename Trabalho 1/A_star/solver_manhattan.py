@@ -4,15 +4,17 @@
 * INE5430 - Inteligência Artificial - 2026/2
 """
 
-from dataclasses import dataclass
 from heapq import heappush, heappop
 
 from map import Map
 from utils import Node
 
-@dataclass
 class SolverManhattan:
     map: Map
+
+    # Construtor
+    def __init__(self, map: Map) -> None:
+        self.map = map
     
     def solve(self) -> tuple[int, int]:
         """Resolve usando A*, retorna custo real e heurística do nó inicial"""

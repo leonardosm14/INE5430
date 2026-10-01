@@ -4,7 +4,6 @@
 * INE5430 - Inteligência Artificial - 2026/2
 """
 
-from dataclasses import dataclass, field
 from typing import Literal
 
 # Cria classe que irá representar o mapa (Map). Tem como atributos
@@ -16,6 +15,9 @@ class Map:
     start: tuple[int, int] = (0, 0)
     finish: tuple[int, int] = (0, 0)
     grid: list[list[int | Literal['#']]] = list()
+
+    def __init__(self, map: str) -> None:
+        self.build_map(map)
 
     # Getters
     def get_num_lines(self) -> int:
