@@ -1,0 +1,7 @@
+dataclasses==0.6
+DateTime==6.0
+pathlib==1.0.1
+python-heapq==0.0.1
+pytz==2026.4
+typing==3.7.4.3
+zope.interface==8.6
