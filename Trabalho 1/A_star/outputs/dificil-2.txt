@@ -1,0 +1,13 @@
+Relatório de Execução A* - dificil-2
+Dimensões: 24 x 24
+Partida: (1, 1) | Destino: (22, 3)
+
+Precisão da heurística (estado inicial)
+Método          H(P)   h*(P)    Erro
+Manhattan         23      81      58
+Proposed          28      81      53
+
+Desempenho da busca
+Método         Custo    Tempo(s)   Gerados   Expand.  Front.máx
+Manhattan         81    0.009654       604       357         36
+Proposed          81    0.005985       567       334         35

@@ -1,0 +1,13 @@
+Relatório de Execução A* - medio
+Dimensões: 10 x 10
+Partida: (2, 1) | Destino: (6, 8)
+
+Precisão da heurística (estado inicial)
+Método          H(P)   h*(P)    Erro
+Manhattan         11      23      12
+Proposed          15      23       8
+
+Desempenho da busca
+Método         Custo    Tempo(s)   Gerados   Expand.  Front.máx
+Manhattan         23    0.001806       100        67         19
+Proposed          23    0.001302        97        63         22
