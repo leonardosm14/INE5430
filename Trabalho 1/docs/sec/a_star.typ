@@ -23,34 +23,15 @@ Neste problema, temos um terreno representado por uma matriz de $L times C$ cél
   ) <celula_exemplo>
 ]
 
-Neste contexto, temos um robô (_rover_) posicionado em uma célula de
-partida ($l_p, c_p$), cujo objetivo é chegar a uma célula de destino
-($l_d, c_d$). No exemplo da @celula_exemplo, a célula de partida tem
-posição $(0, 0)$, indicada em azul, e a célula de destino é a $(4, 4)$,
-indicada em laranja.
-
-O robô pode se movimentar nas quatro direções (cima, baixo, esquerda e direita), de modo que o custo do movimento é dado pela @eq_custo, tal que  $"alt"(.)$ representa a altitude (valor da célula), e movimento de $v arrow u$.
+Neste contexto, um robô (_rover_) parte de uma célula de partida ($l_p, c_p$) e deve chegar a uma célula de destino ($l_d, c_d$) com custo mínimo. No exemplo da @celula_exemplo, a partida é $(0, 0)$ (em azul) e o destino é $(4, 4)$ (em laranja). O robô se move nas quatro direções (cima, baixo, esquerda e direita), e o custo de ir de $u$ para $v$ é dado pela @eq_custo, em que $"alt"(.)$ é a altitude da célula.
 
 #math.equation(
   block: true,
   $ "custo" = 1 + max(0, "alt"(v) - "alt"(u)) $
 )  <eq_custo>
 
-Neste mesmo exemplo, o caminho ótimo -- isto é, com
-custo mínimo -- seria:
-
-#math.equation(
-  block: true,
-  numbering: none,
-  $ (0,0) arrow (1,0) arrow (2,0) arrow (3,0) arrow (4,0)
-    arrow (4,1) arrow (4,2) arrow (4,3) arrow (4,4). $
-)
-
-As altitudes das células percorridas são
-$0 arrow 0 arrow 0 arrow 1 arrow 1 arrow 1 arrow 6 arrow 6 arrow 6$.
-Assim, os custos dos movimentos são
-$1 + 1 + 2 + 1 + 1 + 6 + 1 + 1$, resultando em um custo total de
-$14$. 
+Neste exemplo, o caminho ótimo (de custo mínimo) é
+$(0,0) arrow (1,0) arrow (2,0) arrow (3,0) arrow (4,0) arrow (4,1) arrow (4,2) arrow (4,3) arrow (4,4)$, com custo total $14$.
 
 Tendo em vista o problema, o objetivo desta seção é apresentar a heurística de referência fornecida pelo enunciado e elaborar uma nova heurística, com melhor estimativa de custo.
 
@@ -67,18 +48,7 @@ Por exemplo, considerando o terreno da @celula_exemplo, inicialmente temos um cu
 
 === Implementação
 
-Em nossa implementação, terreno é representado através da classe `Map`, instanciada a partir do construtor com a string de dados no formato esperado. 
-A implementação da heurística de Manhattan está disponível no arquivo `solver_manhattan.py`, cuja lógica principal está encapsulada na classe `SolverManhattan`, por meio do método apresentado em @solver_m. A implementação do algoritmo A\* depende da utilização de estruturas de dados adequadas para organizar os nós da busca. Neste trabalho, são utilizadas duas estruturas principais: uma fila de prioridade, responsável por determinar a ordem de expansão dos nós, e um dicionário, utilizado para registrar as posições já exploradas.
-
-A fila de prioridade é representada por `open_set: list[Node]` e gerenciada pelas operações `heappush()` e `heappop()` do módulo `heapq`. O uso de um heap binário permite realizar tanto a inserção quanto a remoção do elemento de menor prioridade em $O(log n)$ @python_heapq. A prioridade dos nós é determinada pelo custo estimado $f(n) = g(n) + h(n)$, em que $g(n)$ representa o custo real acumulado desde a origem e $h(n)$ corresponde à estimativa do custo restante até o destino.
-
-A segunda estrutura é o dicionário `visited: dict[tuple[int, int], int]`, utilizado para registrar as posições que já foram exploradas. Para cada posição, o dicionário armazena o custo $g$ associado ao caminho utilizado quando ela foi explorada. Como a implementação de dicionários do Python oferece busca em tempo médio $O(1)$, é possível verificar de forma eficiente se uma determinada posição já foi explorada, evitando sua expansão novamente.
-
-A utilização dessas estruturas está diretamente relacionada à eficiência do algoritmo. O A\*, utiliza uma função de avaliação que combina o custo acumulado com uma estimativa heurística do custo restante @4082128. A quantidade de nós explorados depende, portanto, da qualidade da heurística empregada. No pior caso, quando a heurística não fornece informação suficiente para direcionar a busca, o algoritmo pode explorar até $O(b^d)$ nós, em que $b$ representa o fator de ramificação e $d$ a profundidade da solução. Como esta implementação utiliza um heap binário, considerando $O(b^d)$ nós processados, a complexidade temporal pode ser expressa, de forma simplificada, como $O(b^d log(b^d))$.
-
-#v(1em)
-
-#include "codes/solver_m.typ"
+O terreno é representado pela classe `Map`, e a busca A\* pela classe `SolverManhattan` (arquivo `solver_manhattan.py`). O algoritmo usa duas estruturas principais: uma fila de prioridade `open_set: list[Node]`, gerenciada pelas operações `heappush()` e `heappop()` do módulo `heapq` @python_heapq, que ordena os nós pelo custo estimado $f(n) = g(n) + h(n)$ @4082128 --- em que $g(n)$ é o custo real acumulado e $h(n)$ a estimativa do custo restante ---, e um dicionário `visited: dict[tuple[int, int], int]`, que registra em tempo médio $O(1)$ as posições já exploradas e o custo $g$ com que foram atingidas, evitando reexpansões.
 
 == Heurística Proposta
 
@@ -125,7 +95,7 @@ o que garante que $H_p$ nunca superestima o custo real, isto é, é admissível.
 
 === Consistência
 
-Além de admissível, $H_p$ é consistente: para todo par de estados vizinhos $u arrow v$, vale $H_p (u) <= "custo"(u, v) + H_p (v)$. Isso decorre de $max(0, x)$ ser uma função Lipschitz constante @walker_lipschitz_continuity --- ou seja, $bar max(0,a) - max(0,b) bar  <= bar a - b bar$ ---, aplicada tanto ao termo de Manhattan (que varia exatamente $plus.minus 1$ a cada movimento) quanto ao termo $delta_"alt"$. A consistência é relevante na nossa implementação (@solver_m), já que, ao marcar um nó como visitado na primeira vez em que ele é expandido, estamos implicitamente assumindo que essa primeira expansão já ocorre com o menor custo $g$ possível -- garantia que só é válida quando a heurística é consistente.
+Além de admissível, $H_p$ é consistente: para todo par de estados vizinhos $u arrow v$, vale $H_p (u) <= "custo"(u, v) + H_p (v)$. Isso decorre de $max(0, x)$ ser uma função Lipschitz constante @walker_lipschitz_continuity --- ou seja, $bar max(0,a) - max(0,b) bar  <= bar a - b bar$ ---, aplicada tanto ao termo de Manhattan (que varia exatamente $plus.minus 1$ a cada movimento) quanto ao termo $delta_"alt"$. A consistência é relevante na nossa implementação, já que, ao marcar um nó como visitado na primeira vez em que ele é expandido, estamos implicitamente assumindo que essa primeira expansão já ocorre com o menor custo $g$ possível -- garantia que só é válida quando a heurística é consistente.
 
 === Exemplo
 
@@ -141,9 +111,8 @@ Note que, neste caso, $H_p (0) = 14$ coincide exatamente com o custo real do cam
 
 === Implementação
 
-Para realizar a implementação, nossa classe `Solver` simplesmente irá herdar de `SolverManhattan` e sobrescrever o método da heurística. O método `solve()` continua funcionando sob a mesma lógica e busca A\*. O @solver_proposed apresenta a lógica descrita nas seções anteriores.
+Para realizar a implementação, nossa classe `Solver` simplesmente herda de `SolverManhattan` e sobrescreve o método da heurística, mantendo a mesma busca A\*. O @solver_proposed apresenta a lógica descrita nas seções anteriores.
 
-#v(1em)
 #include "codes/proposed.typ"
 
 
@@ -211,7 +180,7 @@ para tornar a heurística perfeita.
 
 #align(center)[
   #figure(
-    render_map(data_medio, (2, 1), (6, 8), text_size: 12pt, cell_inset: 7pt),
+    render_map(data_medio, (2, 1), (6, 8), text_size: 10pt, cell_inset: 5pt),
     kind: image,
     caption: [Caso médio: $10 times 10$, $P=(2,1)$, $D=(6,8)$, obstáculos moderados e relevo não monotônico],
   ) <mapa_medio>
@@ -227,12 +196,11 @@ quando o caminho precisa subir e descer mais de uma vez). Com $h^*(P) = 23$,
 $H_m(P) = 11$ (erro $12$) e $H_p(P) = 15$ (erro $8$): $H_p$ melhora a estimativa, mas
 está longe de ser exata, evidenciando o efeito dos obstáculos.
 
-#pagebreak()
 === Caso Difícil 1 — Labirinto com Afunilamento de Relevo Neutro
 
 #align(center)[
   #figure(
-    render_map(data_dificil1, (9, 1), (9, 22), text_size: 10pt, cell_inset: 5.75pt),
+    render_map(data_dificil1, (9, 1), (9, 22), text_size: 10pt, cell_inset: 4pt),
     kind: image,
     caption: [Caso difícil 1: $24 times 24$, $P=(9,1)$, $D=(9,22)$, labirinto em pente com única passagem de relevo],
   ) <mapa_dificil1>
@@ -254,7 +222,7 @@ usar busca sobre o mapa para "enxergar" os obstáculos à frente.
 
 #align(center)[
   #figure(
-    render_map(data_dificil2, (1, 1), (22, 3), text_size: 10pt, cell_inset: 5pt),
+    render_map(data_dificil2, (1, 1), (22, 3), text_size: 10pt, cell_inset: 3.5pt),
     kind: image,
     caption: [Caso difícil 2: $24 times 24$, $P=(1,1)$, $D=(22,3)$, bandas de relevo crescente com passagens de altitude 9],
   ) <mapa_dificil2>
@@ -338,6 +306,3 @@ A @tab_desempenho compara o desempenho do A\* com as duas heurísticas, reportan
 Os resultados confirmam a relação esperada entre precisão e esforço de busca. Nos casos em que $H_p$ é estritamente mais precisa (Fácil, Médio e Difícil 2), ela expande menos estados que $H_m$ (destacado em azul): no caso fácil, a queda é de $31$ para $21$ estados expandidos ($-32%$), proporcional à eliminação completa do erro heurístico. No Difícil 1 (destacado em cinza), em que as duas heurísticas são idênticas, o A\* explora exatamente o mesmo número de estados ($479$ gerados, $276$ expandidos) e a mesma fronteira máxima ($92$) --- a diferença de tempo observada é apenas ruído de medição, já que o percurso de busca é igual.
 
 Vale notar que o custo do caminho encontrado é sempre o ótimo e idêntico entre as heurísticas, como garante a admissibilidade de ambas. A fronteira máxima, por sua vez, não acompanha monotonicamente a redução de expansões: no caso fácil, $H_p$ expande menos, mas mantém uma fronteira maior ($26$ contra $18$), pois a estimativa exata adia a remoção de nós com mesmo $f$, acumulando empates temporariamente na lista de abertos. De modo geral, a melhoria de desempenho de $H_p$ é mais expressiva justamente nos casos em que sua precisão supera a de $H_m$, e nula quando ambas coincidem --- exatamente o que a análise da @tab_precisao antecipa.
-
-Vale notar que o custo do caminho encontrado é sempre o ótimo e idêntico entre as heurísticas, como garante a admissibilidade de ambas. A fronteira máxima, por sua vez, não acompanha monotonicamente a redução de expansões: no caso fácil, $H_p$ expande menos, mas mantém uma fronteira maior ($26$ contra $18$), pois a estimativa exata adia a remoção de nós com mesmo $f$, acumulando empates temporariamente na lista de abertos. De modo geral, a melhoria de desempenho de $H_p$ é mais expressiva justamente nos casos em que sua precisão supera a de $H_m$, e nula quando ambas coincidem --- exatamente o que a análise da @tab_precisao antecipa.
-

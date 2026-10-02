@@ -30,8 +30,10 @@
 
 #include "sec/a_star.typ"
 
+#pagebreak()
 #include "sec/minmax.typ"
 
+#pagebreak()
 = Uso de Inteligência Artificial Generativa
 
 Este trabalho fez uso de Inteligência Artificial Generativa, conforme a @tab_ia.
@@ -47,7 +49,7 @@ Este trabalho fez uso de Inteligência Artificial Generativa, conforme a @tab_ia
       [Claude Code (Sonnet)], [Parte 1, relatório], [Redação de texto e formatação do relatório],
       [Claude Opus 5.5 (Claude Code)], [Parte 2, `script.js`], [Implementação em JavaScript da utilidade, da $H_1$ e do painel de análise],
       [Claude Opus 5.5 (Claude Code)], [Parte 2, conferência da utilidade e da $H_1$], [Conferir se a fórmula pensada para $H_1$ e utilidade é válida],
-      [Claude Opus 5.5 (Claude Code)], [Parte 2, relatório], [Revisão do texto],
+      [Claude Opus 5.5 (Claude Code)], [Parte 2, relatório], [Revisão do texto e formatação],
     ),
     kind: table,
     caption: [Uso de IA generativa no trabalho],
@@ -56,5 +58,4 @@ Este trabalho fez uso de Inteligência Artificial Generativa, conforme a @tab_ia
 
 Todas decisões de projeto, todavia, foram feitas, discutidas e validadas pelos autores.
 
-#pagebreak()
 #bibliography("refs.bib", title: "Referências Bibliográficas", style: "associacao-brasileira-de-normas-tecnicas")
