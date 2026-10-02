@@ -43,4 +43,14 @@ Os casos de teste estão em `A_star/inputs/` e o relatório detalhado em
 
 ## Parte 2 — Konane
 
-_A ser desenvolvida._
+Jogo Konane 6×6 com MinMax e poda alfa-beta (profundidade 3), a partir do código-base
+do professor. O `konane_scaffold_torneio.html` é o código-base com duas linhas
+alteradas, e o `script.js` tem a nossa parte: a função de utilidade, a heurística H1
+e um painel de análise.
+
+### Execução
+
+Basta abrir `Konane/konane_scaffold_torneio.html` no navegador:
+
+- **Rodar confronto** (do código-base): torneio do enunciado, com P1 = H1 e P2 = Referência.
+- **Rodar análise**: torneio estendido (200 partidas) e comparação da H1 sem cada critério.

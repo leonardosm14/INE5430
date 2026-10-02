@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Konane</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Georgia, serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 24px 16px; }
+
+h1 { text-align: center; font-size: 1.5rem; color: #c8b8f8; letter-spacing: 3px; margin-bottom: 4px; }
+.subtitle { text-align: center; font-size: 0.8rem; color: #666; margin-bottom: 20px; letter-spacing: 1px; }
+
+.layout { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; align-items: flex-start; }
+
+/* BOARD */
+.board-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(6, 56px);
+  grid-template-rows: repeat(6, 56px);
+  gap: 3px; background: #0a0a18; padding: 8px;
+  border-radius: 10px; border: 1px solid #2a2a4a;
+}
+.cell {
+  width: 56px; height: 56px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: default; transition: background 0.12s, transform 0.1s;
+  background: #16213e; border: 1px solid #1e2a4a; user-select: none;
+}
+.cell.escura        { background: #131c33; }
+.cell.selecionavel  { cursor: pointer; }
+.cell.selecionavel:hover { background: #22306a; transform: scale(1.04); }
+.cell.selecionada   { border: 2px solid #7aff9a; background: #1a4a2a; }
+.cell.destino       { background: #0e2a18; border: 1px solid #3acc6a; cursor: pointer; }
+.cell.destino:hover { background: #1a4a28; transform: scale(1.04); }
+.cell.capturavel    { background: #3a1010; border: 1px solid #cc4a4a; }
+
+.peca { width: 34px; height: 34px; border-radius: 50%; }
+.peca.preta  { background: #2b3550; border: 2px solid #5a9fdc; box-shadow: inset 0 2px 4px #0006; }
+.peca.branca { background: #e8e4f0; border: 2px solid #dc5a9f; box-shadow: inset 0 -2px 4px #0003; }
+
+/* STATUS */
+.status-bar {
+  background: #0d0d1a; border: 1px solid #2a2a4a; border-radius: 8px;
+  padding: 9px 18px; text-align: center; font-size: 0.88rem;
+  min-width: 380px; line-height: 1.4;
+}
+.t1   { color: #5a9fdc; }
+.t2   { color: #dc5a9f; }
+.twin { color: #7aff9a; font-size: 1rem; font-weight: bold; }
+
+/* CONTROLS */
+.controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+button {
+  background: #14203a; color: #c8b8f8; border: 1px solid #3a3060;
+  border-radius: 6px; padding: 7px 14px; font-size: 0.78rem;
+  cursor: pointer; transition: background 0.12s; font-family: Georgia, serif;
+  letter-spacing: 0.5px;
+}
+button:hover    { background: #222860; }
+button:disabled { opacity: 0.35; cursor: default; }
+button.active   { background: #2a2060; border-color: #7a60ff; }
+
+/* LEGEND */
+.legend { display: flex; gap: 14px; font-size: 0.75rem; color: #777; flex-wrap: wrap; justify-content: center; }
+.legend span { display: flex; align-items: center; gap: 5px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+
+/* PANELS */
+.panels { display: flex; flex-direction: column; gap: 14px; min-width: 280px; max-width: 320px; }
+.panel { background: #0d0d1a; border: 1px solid #2a2a4a; border-radius: 10px; padding: 14px 16px; }
+.panel h3 { font-size: 0.72rem; letter-spacing: 1.5px; text-transform: uppercase; color: #666; margin-bottom: 10px; }
+
+/* SCORE */
+.score-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.slabel { font-size: 0.8rem; color: #999; }
+.sval   { font-size: 1rem; font-weight: bold; }
+.sval.c1 { color: #5a9fdc; }
+.sval.c2 { color: #dc5a9f; }
+
+/* LOG */
+.move-log { max-height: 130px; overflow-y: auto; font-size: 0.73rem; color: #777; }
+.move-log div { padding: 2px 0; border-bottom: 1px solid #141420; }
+.move-log .lp1 { color: #5a9fdc; }
+.move-log .lp2 { color: #dc5a9f; }
+
+/* AGENTES */
+.cpu-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cpu-row label { font-size: 0.78rem; color: #999; min-width: 30px; }
+select, input[type=number] {
+  background: #14203a; color: #c8b8f8; border: 1px solid #3a3060;
+  border-radius: 5px; padding: 4px 8px; font-size: 0.75rem;
+  font-family: Georgia, serif; flex: 1;
+}
+select:disabled { opacity: 0.4; }
+.cpu-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.cpu-actions button { font-size: 0.73rem; padding: 5px 10px; }
+
+/* TORNEIO */
+.tournament { font-size: 0.78rem; color: #aaa; line-height: 1.6; }
+.tourn-tab { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-top: 8px; }
+.tourn-tab th { color: #666; font-weight: normal; text-align: right; padding: 3px 4px; border-bottom: 1px solid #2a2a4a; }
+.tourn-tab th:first-child { text-align: left; }
+.tourn-tab td { text-align: right; padding: 3px 4px; border-bottom: 1px solid #141420; color: #aaa; }
+.tourn-tab td:first-child { text-align: left; color: #c8b8f8; }
+
+/* RULES */
+.rules-text { font-size: 0.78rem; color: #aaa; line-height: 1.6; }
+.rules-text b { color: #c8b8f8; }
+
+.note-badge {
+  display: inline-block; background: #1a2a00; border: 1px solid #4a7a00;
+  color: #9adf40; font-size: 0.68rem; border-radius: 4px;
+  padding: 2px 7px; margin-bottom: 8px; letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+
+<h1>⬤ KONANE</h1>
+<p class="subtitle">damas havaianas · tabuleiro 6×6 · captura por salto</p>
+
+<div class="layout">
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+    <div class="status-bar" id="status"></div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#2b3550;border:2px solid #5a9fdc"></i> P1 · pretas</span>
+      <span><i class="dot" style="background:#e8e4f0;border:2px solid #dc5a9f"></i> P2 · brancas</span>
+    </div>
+
+    <div class="controls">
+      <button onclick="resetGame()">↺ Nova partida</button>
+      <button id="btn-step" onclick="cpuStep()">▶ CPU joga 1 lance</button>
+      <button id="btn-auto" onclick="toggleAuto()">⏩ Auto</button>
+    </div>
+  </div>
+
+  <div class="panels">
+
+    <div class="panel">
+      <h3>Agentes</h3>
+      <div class="cpu-row">
+        <label class="t1">P1</label>
+        <select id="sel-p1">
+          <option value="humano">humano</option>
+          <option value="referencia">Referência (material)</option>
+          <option value="h1">H1</option>
+          <option value="h2">H2 (bônus)</option>
+        </select>
+      </div>
+      <div class="cpu-row">
+        <label class="t2">P2</label>
+        <select id="sel-p2">
+          <option value="humano">humano</option>
+          <option value="referencia" selected>Referência (material)</option>
+          <option value="h1">H1</option>
+          <option value="h2">H2 (bônus)</option>
+        </select>
+      </div>
+      <div class="tournament" style="font-size:0.72rem;color:#666;margin-top:6px">
+        Profundidade de busca: <b id="depth-label"></b>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Torneio</h3>
+      <div class="tournament" style="font-size:0.72rem;color:#666;margin-bottom:8px">
+        Roda o confronto entre os agentes de P1 e P2 selecionados acima.
+        Cada <b>par</b> = 2 partidas com os lados invertidos, uma com cada agente começando.
+        A <b>seed</b> fixa o desempate aleatório entre lances de mesmo valor e torna o torneio reprodutível.
+      </div>
+      <div class="cpu-row">
+        <label style="min-width:auto" title="pares de partidas: cada par são 2 partidas, uma com cada agente começando">pares</label>
+        <input type="number" id="in-pares" value="3" min="1" max="50">
+        <label style="min-width:auto">seed</label>
+        <input type="number" id="in-seed" value="42">
+      </div>
+      <div class="cpu-actions">
+        <button id="btn-torneio" onclick="rodarTorneio()">▶ Rodar confronto</button>
+        <button onclick="limparTorneio()">limpar</button>
+      </div>
+      <div class="tournament" id="tourn-status" style="margin-top:8px;color:#666"></div>
+      <table class="tourn-tab" id="tourn-tab" style="display:none">
+        <thead>
+          <tr><th>agente</th><th>vit.</th><th>exp./jog.</th><th>ms/jog.</th></tr>
+        </thead>
+        <tbody id="tourn-body"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>Partida</h3>
+      <div class="score-row">
+        <span class="slabel">Peças P1</span><span class="sval c1" id="n1">—</span>
+      </div>
+      <div class="score-row">
+        <span class="slabel">Peças P2</span><span class="sval c2" id="n2">—</span>
+      </div>
+      <div class="score-row">
+        <span class="slabel">Turno</span><span class="sval" id="turn-n" style="color:#888">1</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Regras</h3>
+      <div class="rules-text">
+        <span class="note-badge">abertura fixa</span><br>
+        Tabuleiro cheio em padrão xadrez; retiram-se a preta de <b>(2,2)</b> e a branca de <b>(2,3)</b>. <b>Pretas jogam primeiro.</b><br><br>
+        Move-se saltando <b>ortogonalmente</b> sobre uma peça adversária adjacente, caindo na casa vazia seguinte. A peça saltada é <b>capturada</b>.<br><br>
+        Saltos <b>múltiplos</b> são permitidos na mesma jogada, sempre na <b>mesma direção</b>.<br><br>
+        Quem não tiver lance legal no seu turno <b>perde</b>.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Lances</h3>
+      <div class="move-log" id="move-log"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+//  KONANE 6×6 — código-base para a Atividade Prática 1 (parte 2)
+//
+//  REPRESENTAÇÃO DO ESTADO
+//    state.board[l][c] ∈ { VAZIO(0), PRETA(1), BRANCA(2) }   (l = linha, c = coluna)
+//    state.turn        ∈ { 1, 2 }   jogador da vez (1 = pretas, 2 = brancas)
+//
+//  Um lance é um objeto:
+//    { de: {l,c}, para: {l,c}, capturas: [ {l,c}, ... ] }
+// ═══════════════════════════════════════════════════════════════════════════
+
+const ROWS = 6, COLS = 6;
+const VAZIO = 0, PRETA = 1, BRANCA = 2;
+const DIRS = [[-1,0],[1,0],[0,-1],[0,1]];   // ortogonais: cima, baixo, esquerda, direita
+
+// ── FUNÇÕES AUXILIARES (disponíveis para uso nas heurísticas) ───────────────
+
+function estadoInicial() {
+  const board = [];
+  for (let l = 0; l < ROWS; l++) {
+    const linha = [];
+    for (let c = 0; c < COLS; c++) linha.push(((l + c) % 2 === 0) ? PRETA : BRANCA);
+    board.push(linha);
+  }
+  board[2][2] = VAZIO;   // abertura fixa: retira a preta de (2,2)
+  board[2][3] = VAZIO;   // abertura fixa: retira a branca de (2,3)
+  return { board, turn: 1 };
+}
+
+// Todos os lances legais de 'player' no estado dado.
+function movimentosValidos(state, player) {
+  const eu  = (player === 1) ? PRETA : BRANCA;
+  const adv = (player === 1) ? BRANCA : PRETA;
+  const moves = [];
+  for (let l = 0; l < ROWS; l++) {
+    for (let c = 0; c < COLS; c++) {
+      if (state.board[l][c] !== eu) continue;
+      for (const [dl, dc] of DIRS) {
+        let al = l, ac = c;                // posição atual da peça na cadeia de saltos
+        const capturas = [];
+        while (true) {
+          const ml = al + dl,     mc = ac + dc;       // casa saltada
+          const tl = al + 2 * dl, tc = ac + 2 * dc;   // casa de chegada
+          if (tl < 0 || tl >= ROWS || tc < 0 || tc >= COLS) break;
+          if (state.board[ml][mc] !== adv)  break;
+          if (state.board[tl][tc] !== VAZIO) break;
+          capturas.push({ l: ml, c: mc });
+          moves.push({ de: { l, c }, para: { l: tl, c: tc }, capturas: capturas.slice() });
+          al = tl; ac = tc;               // segue saltando na MESMA direção
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+function contarPecas(state, player) {
+  const cor = (player === 1) ? PRETA : BRANCA;
+  let n = 0;
+  for (let l = 0; l < ROWS; l++)
+    for (let c = 0; c < COLS; c++)
+      if (state.board[l][c] === cor) n++;
+  return n;
+}
+
+// IMPLEMENTE SUAS FUNÇÕES AUXILIARES AQUI (opcional)
+
+
+// Marca o erro dos stubs abaixo, para a interface distinguir uma heurística
+// ainda NÃO IMPLEMENTADA de uma heurística que foi escrita mas está QUEBRANDO.
+function naoImplementada(nome) {
+  const e = new Error(nome + " não implementada");
+  e.naoImplementada = true;
+  return e;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  HEURÍSTICA DE REFERÊNCIA — contagem de peças (material)
+//
+//  É a *baseline* da parte 2: ingênua, mas não trivial. Sua heurística deve
+//  superá-la no torneio.
+//
+//  Convenção de retorno (perspectiva de P1 — maximizador):
+//    valor > 0  →  vantagem de P1
+//    valor < 0  →  vantagem de P2
+//    valor = 0  →  posição equilibrada
+// ═══════════════════════════════════════════════════════════════════════════
+
+function heuristica_referencia(state) {
+  return contarPecas(state, 1) - contarPecas(state, 2);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  HEURÍSTICA 1 — implementar (obrigatória)
+//
+//  Mesma convenção de sinal da referência acima.
+//  As funções auxiliares da seção anterior estão disponíveis.
+// ═══════════════════════════════════════════════════════════════════════════
+
+function heuristica_1(state) {
+  // TODO
+  throw naoImplementada("heuristica_1");
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  HEURÍSTICA 2 — implementar (opcional, bônus)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function heuristica_2(state) {
+  // TODO
+  throw naoImplementada("heuristica_2");
+}
+
+// ── TABELA DE HEURÍSTICAS ────────────────────────────────────────────────────
+// Mapeamento usado pelos seletores de agente na interface.
+// Ao implementar H1 ou H2, elas são desbloqueadas automaticamente.
+
+const HEURISTICAS = {
+  referencia: heuristica_referencia,
+  h1:         heuristica_1,
+  h2:         heuristica_2,
+};
+
+// 'ok' = pronta para uso | 'stub' = ainda não implementada | 'erro' = lançou exceção
+function statusHeuristica(key) {
+  try { HEURISTICAS[key](estadoInicial()); return 'ok'; }
+  catch (e) {
+    if (e && e.naoImplementada) return 'stub';
+    console.error('Erro ao avaliar ' + key + ' no estado inicial:', e);
+    return 'erro';
+  }
+}
+
+function heuristicaDisponivel(key) { return statusHeuristica(key) === 'ok'; }
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  FIM DA SEÇÃO DE HEURÍSTICAS
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── MINIMAX COM PODA ALFA-BETA ───────────────────────────────────────────────
+
+const DEPTH = 3;   // profundidade de busca fixada pelo enunciado
+
+let expandidos = 0;   // contador de estados expandidos na jogada corrente
+
+function minimax(state, depth, alpha, beta, maximizing, heurFn) {
+  const player = maximizing ? 1 : 2;
+  const moves  = movimentosValidos(state, player);
+
+  expandidos++;
+
+  if (moves.length === 0) return utilidade(state, player, depth);   // quem não tem lance, perde
+  if (depth === 0) return heurFn(state);
+
+  if (maximizing) {
+    let best = -Infinity;
+    for (const m of moves) {
+      best = Math.max(best, minimax(aplicarMovimento(state, 1, m), depth - 1, alpha, beta, false, heurFn));
+      alpha = Math.max(alpha, best);
+      if (beta <= alpha) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const m of moves) {
+      best = Math.min(best, minimax(aplicarMovimento(state, 2, m), depth - 1, alpha, beta, true, heurFn));
+      beta = Math.min(beta, best);
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+}
+
+// Escolhe o melhor lance. Entre lances de MESMO valor, o desempate é ALEATÓRIO —
+// sem isso, com abertura fixa e agentes determinísticos, todas as partidas de um
+// confronto seriam idênticas.
+function melhorMovimento(state, player, heurFn) {
+  const moves = movimentosValidos(state, player);
+  if (!moves.length) return null;
+  let bestVal = (player === 1) ? -Infinity : Infinity;
+  let empatados = [];
+  for (const m of moves) {
+    const v = minimax(aplicarMovimento(state, player, m), DEPTH - 1, -Infinity, Infinity, player === 2, heurFn);
+    const melhor = (player === 1) ? (v > bestVal) : (v < bestVal);
+    if (melhor)            { bestVal = v; empatados = [m]; }
+    else if (v === bestVal) { empatados.push(m); }
+  }
+  return empatados[Math.floor(rand() * empatados.length)];
+}
+
+// ── GERADOR PSEUDOALEATÓRIO COM SEMENTE ──────────────────────────────────────
+// Semente fixa ⇒ torneio reproduzível. Informe a semente usada no relatório.
+
+let _seed = 42;
+function setSeed(s) { _seed = (s >>> 0) || 1; }
+function rand() {                                  // mulberry32
+  _seed |= 0; _seed = (_seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// ── LÓGICA DO JOGO ───────────────────────────────────────────────────────────
+
+function clonarEstado(st) {
+  return { board: st.board.map(l => l.slice()), turn: st.turn };
+}
+
+function aplicarMovimento(st, player, mov) {
+  const ns = clonarEstado(st);
+  const eu = (player === 1) ? PRETA : BRANCA;
+  ns.board[mov.de.l][mov.de.c] = VAZIO;
+  for (const p of mov.capturas) ns.board[p.l][p.c] = VAZIO;
+  ns.board[mov.para.l][mov.para.c] = eu;
+  ns.turn = (player === 1) ? 2 : 1;
+  return ns;
+}
+
+// Joga uma partida completa entre dois agentes, sem interface.
+// Retorna { vencedor, stats: { 1:{expandidos,jogadas,ms}, 2:{...} } }
+function jogarPartida(heurP1, heurP2) {
+  let st = estadoInicial();
+  const stats = { 1: { expandidos: 0, jogadas: 0, ms: 0 }, 2: { expandidos: 0, jogadas: 0, ms: 0 } };
+  while (true) {
+    const p = st.turn;
+    const heur = (p === 1) ? heurP1 : heurP2;
+    if (movimentosValidos(st, p).length === 0) return { vencedor: (p === 1 ? 2 : 1), stats };
+    expandidos = 0;
+    const t0 = performance.now();
+    const mov = melhorMovimento(st, p, heur);
+    const dt = performance.now() - t0;
+    stats[p].expandidos += expandidos;
+    stats[p].jogadas    += 1;
+    stats[p].ms         += dt;
+    st = aplicarMovimento(st, p, mov);
+  }
+}
+
+// ── ESTADO DA INTERFACE ──────────────────────────────────────────────────────
+
+let state, selecionada = null, destinos = [], autoOn = false, autoTimer = null, fim = false, turno = 1;
+
+function agentKey(player) {
+  return document.getElementById(player === 1 ? 'sel-p1' : 'sel-p2').value;
+}
+function isCPU(player)  { return agentKey(player) !== 'humano'; }
+function heurFn(player) { return HEURISTICAS[agentKey(player)]; }
+
+function resetGame() {
+  pararAuto();
+  state = estadoInicial();
+  selecionada = null; destinos = []; fim = false; turno = 1;
+  document.getElementById('move-log').innerHTML = '';
+  render();
+  runCPUIfNeeded();
+}
+
+function atualizarSeletores() {
+  const rotulos = {
+    h1: { ok: 'H1',          stub: 'H1 (não implementada)', erro: 'H1 (erro — ver console)' },
+    h2: { ok: 'H2 (bônus)',  stub: 'H2 (não implementada)', erro: 'H2 (erro — ver console)' },
+  };
+  for (const id of ['sel-p1', 'sel-p2']) {
+    const sel = document.getElementById(id);
+    for (const k of ['h1', 'h2']) {
+      const st  = statusHeuristica(k);
+      const opt = sel.querySelector('option[value=' + k + ']');
+      opt.disabled    = (st !== 'ok');
+      opt.textContent = rotulos[k][st];
+    }
+  }
+}
+
+// ── CPU NA PARTIDA INTERATIVA ────────────────────────────────────────────────
+
+function cpuStep() {
+  if (fim || !isCPU(state.turn)) return;
+  const p = state.turn;
+  expandidos = 0;
+  let mov;
+  try {
+    mov = melhorMovimento(state, p, heurFn(p));
+  } catch (e) {
+    pararAuto();
+    console.error('Erro em ' + agentKey(p) + ' durante a partida:', e);
+    document.getElementById('status').innerHTML =
+      '<span style="color:#dc5a9f">' + agentKey(p) + ' lançou uma exceção</span> — veja o console (F12)';
+    return;
+  }
+  if (!mov) { encerrarJogo(p === 1 ? 2 : 1); return; }
+  registrarMovimento(p, mov);
+  state = aplicarMovimento(state, p, mov);
+  turno++;
+  selecionada = null; destinos = [];
+  render();
+  verificarFim();
+}
+
+function pararAuto() {
+  autoOn = false;
+  if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+  const b = document.getElementById('btn-auto');
+  if (b) b.classList.remove('active');
+}
+
+function toggleAuto() {
+  autoOn = !autoOn;
+  document.getElementById('btn-auto').classList.toggle('active', autoOn);
+  if (autoOn) runCPUIfNeeded();
+}
+
+function runCPUIfNeeded() {
+  if (fim) return;
+  if (!isCPU(state.turn)) return;
+  autoTimer = setTimeout(() => {
+    cpuStep();
+    if (autoOn && !fim) runCPUIfNeeded();
+  }, autoOn ? 250 : 0);
+}
+
+function verificarFim() {
+  const p = state.turn;
+  if (movimentosValidos(state, p).length === 0) { encerrarJogo(p === 1 ? 2 : 1); return; }
+  if (isCPU(p) && autoOn) runCPUIfNeeded();
+}
+
+function encerrarJogo(vencedor) {
+  fim = true;
+  pararAuto();
+  const el = document.getElementById('status');
+  el.innerHTML = '<span class="twin">' + (vencedor === 1 ? 'P1 (pretas)' : 'P2 (brancas)') +
+                 ' venceu</span> — adversário sem lances legais';
+}
+
+// ── INTERAÇÃO HUMANA ─────────────────────────────────────────────────────────
+
+function clicarCelula(l, c) {
+  if (fim || isCPU(state.turn)) return;
+  const p = state.turn;
+  const eu = (p === 1) ? PRETA : BRANCA;
+
+  const alvo = destinos.find(d => d.para.l === l && d.para.c === c);
+  if (alvo) {
+    registrarMovimento(p, alvo);
+    state = aplicarMovimento(state, p, alvo);
+    turno++;
+    selecionada = null; destinos = [];
+    render();
+    verificarFim();
+    if (!fim) runCPUIfNeeded();
+    return;
+  }
+
+  if (state.board[l][c] === eu) {
+    const todos = movimentosValidos(state, p).filter(m => m.de.l === l && m.de.c === c);
+    if (todos.length) { selecionada = { l, c }; destinos = todos; }
+    else              { selecionada = null;     destinos = []; }
+  } else {
+    selecionada = null; destinos = [];
+  }
+  render();
+}
+
+function registrarMovimento(player, mov) {
+  const log = document.getElementById('move-log');
+  const d = document.createElement('div');
+  d.className = player === 1 ? 'lp1' : 'lp2';
+  d.textContent = turno + '. ' + (player === 1 ? 'P1' : 'P2') +
+                  ' (' + mov.de.l + ',' + mov.de.c + ') → (' + mov.para.l + ',' + mov.para.c + ')' +
+                  ' ×' + mov.capturas.length;
+  log.insertBefore(d, log.firstChild);
+}
+
+// ── RENDERIZAÇÃO ─────────────────────────────────────────────────────────────
+
+function render() {
+  const bd = document.getElementById('board');
+  bd.innerHTML = '';
+  const p = state.turn;
+  const eu = (p === 1) ? PRETA : BRANCA;
+  const movs = movimentosValidos(state, p);
+  const capturaveis = new Set();
+  for (const d of destinos) for (const cap of d.capturas) capturaveis.add(cap.l + ',' + cap.c);
+
+  for (let l = 0; l < ROWS; l++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (((l + c) % 2 === 0) ? '' : ' escura');
+      const v = state.board[l][c];
+
+      if (destinos.some(d => d.para.l === l && d.para.c === c)) cell.classList.add('destino');
+      if (capturaveis.has(l + ',' + c))                          cell.classList.add('capturavel');
+      if (selecionada && selecionada.l === l && selecionada.c === c) cell.classList.add('selecionada');
+      if (!fim && !isCPU(p) && v === eu && movs.some(m => m.de.l === l && m.de.c === c))
+        cell.classList.add('selecionavel');
+
+      if (v !== VAZIO) {
+        const peca = document.createElement('div');
+        peca.className = 'peca ' + (v === PRETA ? 'preta' : 'branca');
+        cell.appendChild(peca);
+      }
+      cell.onclick = () => clicarCelula(l, c);
+      bd.appendChild(cell);
+    }
+  }
+
+  if (!fim) {
+    document.getElementById('status').innerHTML =
+      'Vez de <span class="' + (p === 1 ? 't1">P1 (pretas)' : 't2">P2 (brancas)') + '</span>' +
+      (isCPU(p) ? ' — agente: <b>' + agentKey(p) + '</b>' : ' — clique em uma peça sua');
+  }
+  document.getElementById('n1').textContent     = contarPecas(state, 1);
+  document.getElementById('n2').textContent     = contarPecas(state, 2);
+  document.getElementById('turn-n').textContent = turno;
+}
+
+// ── TORNEIO ──────────────────────────────────────────────────────────────────
+
+async function rodarTorneio() {
+  const kA = agentKey(1), kB = agentKey(2);
+  const st = document.getElementById('tourn-status');
+  if (kA === 'humano' || kB === 'humano') {
+    st.textContent = 'Selecione dois agentes (nenhum deles "humano") para rodar o confronto.';
+    return;
+  }
+  for (const k of [kA, kB]) {
+    const sh = statusHeuristica(k);
+    if (sh === 'stub') { st.textContent = 'Implemente ' + k + ' antes de rodar o confronto.'; return; }
+    if (sh === 'erro') { st.textContent = k + ' lançou uma exceção — veja o console (F12).';  return; }
+  }
+
+  pararAuto();
+  const pares = Math.max(1, parseInt(document.getElementById('in-pares').value) || 3);
+  setSeed(parseInt(document.getElementById('in-seed').value) || 42);
+  document.getElementById('btn-torneio').disabled = true;
+
+  const accA = { vit: 0, expandidos: 0, jogadas: 0, ms: 0 };
+  const accB = { vit: 0, expandidos: 0, jogadas: 0, ms: 0 };
+
+  for (let i = 0; i < pares; i++) {
+    // partida 1: A como P1, B como P2 ── partida 2: lados invertidos
+    for (const aEhP1 of [true, false]) {
+      st.textContent = 'rodando partida ' + (i * 2 + (aEhP1 ? 1 : 2)) + ' de ' + (pares * 2) + '\u2026';
+      await new Promise(r => setTimeout(r, 0));
+
+      const p1k = aEhP1 ? kA : kB;
+      const p2k = aEhP1 ? kB : kA;
+      const r   = jogarPartida(HEURISTICAS[p1k], HEURISTICAS[p2k]);
+
+      const accP1 = aEhP1 ? accA : accB;
+      const accP2 = aEhP1 ? accB : accA;
+      if (r.vencedor === 1) accP1.vit++; else accP2.vit++;
+      for (const [a, lado] of [[accP1, 1], [accP2, 2]]) {
+        a.expandidos += r.stats[lado].expandidos;
+        a.jogadas    += r.stats[lado].jogadas;
+        a.ms         += r.stats[lado].ms;
+      }
+    }
+  }
+
+  const body = document.getElementById('tourn-body');
+  body.innerHTML = '';
+  const rotulo = (k, lado) => (kA === kB) ? (k + ' (' + lado + ')') : k;
+  for (const [k, lado, a] of [[kA, 'A', accA], [kB, 'B', accB]]) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + rotulo(k, lado) + '</td><td>' + a.vit + '</td>' +
+                   '<td>' + (a.expandidos / a.jogadas).toFixed(0) + '</td>' +
+                   '<td>' + (a.ms / a.jogadas).toFixed(2) + '</td>';
+    body.appendChild(tr);
+  }
+  document.getElementById('tourn-tab').style.display = '';
+  st.textContent = (pares * 2) + ' partidas · profundidade ' + DEPTH +
+                   ' · seed ' + document.getElementById('in-seed').value;
+  document.getElementById('btn-torneio').disabled = false;
+}
+
+function limparTorneio() {
+  document.getElementById('tourn-tab').style.display = 'none';
+  document.getElementById('tourn-body').innerHTML = '';
+  document.getElementById('tourn-status').textContent = '';
+}
+
+// ── INICIALIZAÇÃO ────────────────────────────────────────────────────────────
+
+document.getElementById('depth-label').textContent = DEPTH;
+document.getElementById('sel-p1').onchange = () => { pararAuto(); render(); runCPUIfNeeded(); };
+document.getElementById('sel-p2').onchange = () => { pararAuto(); render(); runCPUIfNeeded(); };
+atualizarSeletores();
+resetGame();
+</script>
+<script src="script.js"></script>
+</body>
+</html>
