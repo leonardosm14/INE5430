@@ -9,6 +9,7 @@
 \usepackage{amssymb}
 \usepackage{tikz}
 \usepackage{float}
+\usepackage{pgfplots}
 \usetikzlibrary{positioning,arrows.meta,calc,fit}
 \usepackage{subcaption}
 \usepackage{hyperref}
@@ -235,7 +236,257 @@
     E assim por diante, até que não tenhamos mais erros ou número de épocas seja obtido. Ao final do treino, pela iteração $t=13$, não obtemos mais erros e terminamos com os pesos $w(13) = \begin{pmatrix} -0.5 \\ 0.5 \\ 0.5 \end{pmatrix}$.
 
     
-    \item \textbf{Redes Neurais: MLP e Convolucionais}
+    \item \textbf{Redes Neurais - Multi-Layer Perceptron (MLP)}
+
+    Cada neurônio traça uma reta no espaço, a fim de resolver problemas em que nossas categorias não são linearmente separadas (exemplo: \texttt{xor}). No exemplo abaixo, H1 seria o neurônio de AND, e H2 para o OR. Y é a saída traduzida para o XOR.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.7\linewidth]{figures/xor.png}
+    \end{figure}
+
+    Na primeira camada, todas entradas estão conectadas em todos neurônios. 
+
+    Observando a tabela abaixo, considerando que o XOR recebe o valor já processado por AND e OR, notamos que as linhas 2 e 3 são exatamente iguais (0 e 1). Portanto, com as camadas ocultas conseguimos reduzir a complexidade, de modo que o espaço pode ser divido com uma única reta novamente.
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|c|c|c|c}
+        \hline
+        $x_1$ & $x_2$ & \texttt{and} & \texttt{or} & \texttt{xor} \\
+        \hline
+        0 & 0 & 0 & 0 & 0 \\
+        0 & 1 & 0 & 1 & 1 \\
+        1 & 0 & 0 & 1 & 1 \\
+        1 & 1 & 1 & 1 & 0 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    Precisamos alterar nosso algoritmo de aprendizagem, pois nosso erro final não pode ser inferido diretamente para pesos anteriores ao da última camada. Então, enviamos para os neurônios anteriores uma estimativa, com base no fato do error estar aumentando ou diminuindo, através do cálculo da derivada.
+
+    A fim de calcular derivadas, não podemos mais usar funções de ativação como visto anteriormente, pois elas não permitem calcular as tendências de subida ou decida. Um exemplo de função que pode ser utilizada é a sigmóide logística, dada por $y(t) = \frac{1}{1+e^{-u(t)}}$, tal que $y(t) \in (0,1)$.
+
+    \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        axis lines = middle,
+        xlabel = {$u(t)$},
+        ylabel = {$y(t)$},
+        xmin = -6, xmax = 6,
+        ymin = -0.1, ymax = 1.2,    % Margem leve acima de 1 e abaixo de 0 para visualização
+        ytick = {0, 0.5, 1},        % Marcações principais no eixo Y
+        grid = major,
+        grid style = {dashed, gray!30},
+        width = 10cm,
+        height = 6cm
+      ]
+
+      % Assíntota horizontal tracejada em y = 1
+      \addplot[domain=-6:6, dashed, gray, thick] {1};
+
+      % Função sigmoide: y(t) = 1 / (1 + e^(-u(t)))
+      \addplot[
+        domain = -6:6,
+        samples = 150,
+        color = blue,
+        very thick
+      ] {1 / (1 + exp(-x))};
+
+      \end{axis}
+    \end{tikzpicture}
+    \end{center}
+
+    Essa função tem derivada $y'(t) = \frac{dy(t)}{du(t)}$, tal que $y'(t) = y(t)[1-y(t)]$.
+
+    \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        axis lines = middle,
+        xlabel = {$u(t)$},
+        ylabel = {$y'(t)$},
+        xmin = -6, xmax = 6,
+        ymin = -0.02, ymax = 0.3,   % Margem leve acima do máximo (0.25)
+        ytick = {0, 0.1, 0.2, 0.25},% Destaca o pico máximo em 0.25
+        grid = major,
+        grid style = {dashed, gray!30},
+        width = 10cm,
+        height = 6cm
+      ]
+
+      % Linha tracejada horizontal no valor máximo y' = 0.25
+      \addplot[domain=-6:6, dashed, gray, thick] {0.25};
+
+      % Derivada da sigmoide: y'(t) = y(t)[1 - y(t)]
+      \addplot[
+        domain = -6:6,
+        samples = 150,
+        color = red,
+        very thick
+      ] {exp(-x) / ((1 + exp(-x))^2)};
+
+      \end{axis}
+    \end{tikzpicture}
+    \end{center}
+
+    Momentum: se percebemos durante o treino que a taxa de erro está estagnada, podemos aumentar o valor de $\eta$ para atingir melhor convergência e saírmos do mínimo local e chegarmos no mínimo global.
+
+    \textbf{Backpropagation:} com base nessa ideia da função de ativação derivável, realizamos backpropagation para ajustar os pesos da rede. A função de perda (loss) é calculada após a saída $y(t)$, geralmente dada pela MSE (Mean Squared Error): $L = 1/2 \times (d-y)^2$.
+
+    Rodamos a rede para frente para ver o erro (\termo{forward pass}), e depois mandamos esse erro ``de volta'', da saída até a entrada, descobrindo quanto \emph{cada peso} tem de culpa nele (\termo{backward pass}). Com essa culpa em mãos, ajustamos os pesos.
+
+    \textbf{Superfície de erro e gradiente.} Imagine o erro $L$ como um terreno com montanhas e vales, onde cada posição no ``chão'' é uma combinação de pesos. Queremos chegar no ponto mais baixo (erro mínimo). O \termo{gradiente} $\nabla L$ é um vetor que aponta para onde o terreno \emph{sobe} mais rápido. Então, para descer, andamos no sentido contrário do gradiente: isso é o \termo{gradiente descendente}:
+    \[
+        \text{peso} \leftarrow \text{peso} - \eta \cdot \frac{\partial L}{\partial \text{peso}}
+    \]
+    \begin{itemize}
+        \item Se $\frac{\partial L}{\partial \text{peso}} > 0$: aumentar o peso aumenta o erro $\Rightarrow$ diminuímos o peso.
+        \item Se $\frac{\partial L}{\partial \text{peso}} < 0$: aumentar o peso diminui o erro $\Rightarrow$ aumentamos o peso.
+    \end{itemize}
+
+    \textbf{A rede do exemplo.} Duas entradas ($x_1, x_2$), uma camada oculta com dois neurônios ($h_1, h_2$) e uma saída $y$, todos com sigmoide $\sigma$. Os pesos da entrada para a oculta são $w$ ($w_{11}$ liga $x_1 \to h_1$, $w_{12}$ liga $x_2 \to h_1$, etc.), e da oculta para a saída são $v$. Valores iniciais: todos $w = 1$, $v_1 = v_2 = -2$. Entrada $x_1 = 1$, $x_2 = 0$, saída desejada $d = 1$ e $\eta = 0.5$ (sem bias, para simplificar).
+
+    \begin{center}
+    \begin{tikzpicture}[
+        node distance=1.2cm and 3cm,
+        inp/.style={circle, draw, fill=gray!25, minimum size=0.9cm},
+        hid/.style={circle, draw, fill=teal!25, minimum size=0.9cm},
+        outn/.style={circle, draw, fill=orange!30, minimum size=0.9cm},
+        loss/.style={rectangle, draw, fill=gray!10, rounded corners},
+        >=Stealth
+      ]
+      \node[inp] (x1) {$x_1$};
+      \node[inp, below=1.8cm of x1] (x2) {$x_2$};
+      \node[hid, right=3cm of x1] (h1) {$h_1$};
+      \node[hid, right=3cm of x2] (h2) {$h_2$};
+      \node[outn] (y) at ($(h1)!0.5!(h2) + (3,0)$) {$y$};
+      \node[loss, right=1.5cm of y] (L) {$L = \frac{1}{2}(d-y)^2$};
+
+      \draw[->] (x1) -- node[above, pos=0.3] {\small $w_{11}=1$} (h1);
+      \draw[->] (x1) -- node[above, pos=0.2, sloped] {\small $w_{21}=1$} (h2);
+      \draw[->] (x2) -- node[below, pos=0.2, sloped] {\small $w_{12}=1$} (h1);
+      \draw[->] (x2) -- node[below, pos=0.3] {\small $w_{22}=1$} (h2);
+      \draw[->] (h1) -- node[above, sloped] {\small $v_1=-2$} (y);
+      \draw[->] (h2) -- node[below, sloped] {\small $v_2=-2$} (y);
+      \draw[->] (y) -- (L);
+    \end{tikzpicture}
+    \end{center}
+
+    Escrevendo o erro como função de todos os pesos, fica claro o ``encadeamento'' (uma função dentro da outra):
+    \[
+        L(w_{11}, w_{12}, w_{21}, w_{22}, v_1, v_2) = \tfrac{1}{2}\Big(d - \sigma\big(v_1\,\sigma(w_{11}x_1 + w_{12}x_2) + v_2\,\sigma(w_{21}x_1 + w_{22}x_2)\big)\Big)^2
+    \]
+    E queremos o gradiente, ou seja, a derivada do erro em relação a cada peso:
+    \[
+        \nabla L = \left( \frac{\partial L}{\partial v_1}, \frac{\partial L}{\partial v_2}, \frac{\partial L}{\partial w_{11}}, \frac{\partial L}{\partial w_{12}}, \frac{\partial L}{\partial w_{21}}, \frac{\partial L}{\partial w_{22}} \right)
+    \]
+
+    \textbf{Passo 1 -- Forward pass} (calcular a saída, guardando os valores intermediários):
+    \begin{align*}
+        z_1 &= w_{11}x_1 + w_{12}x_2 = 1\cdot 1 + 1 \cdot 0 = 1 & h_1 &= \sigma(z_1) = \sigma(1) \approx 0.731 \\
+        z_2 &= w_{21}x_1 + w_{22}x_2 = 1 & h_2 &= \sigma(z_2) \approx 0.731 \\
+        z_{out} &= v_1 h_1 + v_2 h_2 = -2(0.731) - 2(0.731) = -2.924 & y &= \sigma(z_{out}) \approx 0.051 \\
+        e &= d - y = 1 - 0.051 = 0.949 & L &= \tfrac{1}{2}e^2 \approx 0.45
+    \end{align*}
+    A rede respondeu $0.051$ quando deveria dizer $1$: erro grande.
+
+    \textbf{Passo 2 -- O primeiro gradiente (da última camada): $\partial L / \partial v_1$.}
+
+    $v_1$ não mexe no erro diretamente: ele muda $z_{out}$, que muda $y$, que muda $L$. A \termo{regra da cadeia} diz que basta multiplicar os efeitos de cada elo:
+    \[
+        \frac{\partial L}{\partial v_1} = \underbrace{\frac{\partial L}{\partial y}}_{\text{(a)}} \cdot \underbrace{\frac{\partial y}{\partial z_{out}}}_{\text{(b)}} \cdot \underbrace{\frac{\partial z_{out}}{\partial v_1}}_{\text{(c)}}
+    \]
+    \begin{itemize}
+        \item[(a)] $L = \frac{1}{2}(d-y)^2$. Chamando $u = d - y$, temos $L = \frac{1}{2}u^2$, cuja derivada é $u$. E a derivada de $(d-y)$ em relação a $y$ é $-1$ ($d$ é constante). Logo:
+        \[ \frac{\partial L}{\partial y} = \tfrac{1}{2}\cdot 2(d-y)\cdot(-1) = -(d-y) = -e \]
+        \item[(b)] $y = \sigma(z_{out})$, e a derivada da sigmoide é ela mesma vezes (1 menos ela):
+        \[ \frac{\partial y}{\partial z_{out}} = y(1-y) \]
+        \item[(c)] $z_{out} = v_1 h_1 + v_2 h_2$. Derivando em relação a $v_1$, o termo $v_2 h_2$ vira 0:
+        \[ \frac{\partial z_{out}}{\partial v_1} = h_1 \]
+    \end{itemize}
+    Juntando:
+    \[
+        \frac{\partial L}{\partial v_1} = (-e)\cdot y(1-y)\cdot h_1 = (-0.949)\cdot(0.051 \times 0.949)\cdot 0.731 = (-0.949)\cdot 0.048 \cdot 0.731 \approx -0.034
+    \]
+
+    Repare que a parte $(-e)\cdot y(1-y)$ vai aparecer em \emph{todos} os gradientes. Damos um nome a ela, o \termo{delta da saída}:
+    \[
+        \delta_{out} = -e \cdot y(1-y) = (-0.949)\cdot 0.048 \approx -0.046
+    \]
+    Assim, $\frac{\partial L}{\partial v_1} = \delta_{out}\cdot h_1$ e $\frac{\partial L}{\partial v_2} = \delta_{out}\cdot h_2 \approx -0.034$.
+
+    Aplicando o gradiente descendente em $v_1$ (o gradiente é negativo, então $v_1$ \emph{aumenta}):
+    \[
+        v_1 \leftarrow v_1 - \eta\cdot\frac{\partial L}{\partial v_1} = -2 - 0.5\cdot(-0.034) = -2 + 0.017 = -1.983
+    \]
+    {\color{red} Atenção: essa atualização só é feita no final! Para calcular os gradientes das camadas anteriores usamos o $v_1$ \emph{antigo} ($-2$).}
+
+    \textbf{Passo 3 -- Gradiente de um peso da camada oculta: $\partial L / \partial w_{11}$.}
+
+    Agora o caminho é mais longo: $w_{11} \to z_1 \to h_1 \to z_{out} \to y \to L$. Pela regra da cadeia, multiplicamos todos os elos:
+    \[
+        \frac{\partial L}{\partial w_{11}} = \underbrace{\frac{\partial L}{\partial y}\cdot\frac{\partial y}{\partial z_{out}}}_{\delta_{out}} \cdot \frac{\partial z_{out}}{\partial h_1}\cdot\frac{\partial h_1}{\partial z_1}\cdot\frac{\partial z_1}{\partial w_{11}}
+    \]
+    Os dois primeiros já calculamos (é o $\delta_{out}$, reaproveitado!). Faltam:
+    \begin{itemize}
+        \item $z_{out} = v_1 h_1 + v_2 h_2 \Rightarrow \frac{\partial z_{out}}{\partial h_1} = v_1 = -2$ \quad (o erro volta pelo mesmo peso que liga $h_1$ à saída)
+        \item $h_1 = \sigma(z_1) \Rightarrow \frac{\partial h_1}{\partial z_1} = h_1(1-h_1) = 0.731 \times 0.269 = 0.197$
+        \item $z_1 = w_{11}x_1 + w_{12}x_2 \Rightarrow \frac{\partial z_1}{\partial w_{11}} = x_1 = 1$
+    \end{itemize}
+    Juntando:
+    \[
+        \frac{\partial L}{\partial w_{11}} = \delta_{out}\cdot v_1 \cdot h_1(1-h_1)\cdot x_1 = (-0.046)\cdot(-2)\cdot(0.197)\cdot(1) \approx +0.018
+    \]
+    \[
+        w_{11} \leftarrow w_{11} - \eta\cdot\frac{\partial L}{\partial w_{11}} = 1 - 0.5\cdot 0.018 = 0.991
+    \]
+    Faz sentido: $v_1$ é negativo, então $h_1$ alto ``puxa'' $y$ para baixo. Como queremos $y$ maior, a rede diminui $w_{11}$ para que $h_1$ fique um pouco menor.
+
+    \textbf{Resumo do algoritmo:}
+
+    \emph{Forward pass:}
+    \begin{align*}
+        z_1 &= w_{11}x_1 + w_{12}x_2, & h_1 &= \sigma(z_1) \\
+        z_2 &= w_{21}x_1 + w_{22}x_2, & h_2 &= \sigma(z_2) \\
+        z_{out} &= v_1 h_1 + v_2 h_2, & y &= \sigma(z_{out}) \\
+        e &= d - y, & L &= \tfrac{1}{2}e^2
+    \end{align*}
+
+    \emph{Backward pass:}
+    \begin{itemize}
+        \item Delta da saída (reaproveitado em tudo abaixo): $\delta_{out} = -e\cdot y(1-y)$
+        \item Gradientes da camada de saída: $\frac{\partial L}{\partial v_1} = \delta_{out}\cdot h_1$, \quad $\frac{\partial L}{\partial v_2} = \delta_{out}\cdot h_2$
+        \item Deltas da camada oculta (usando os $v$ \textbf{antigos}):
+        \[ \delta_{h_1} = \delta_{out}\cdot v_1\cdot h_1(1-h_1), \qquad \delta_{h_2} = \delta_{out}\cdot v_2\cdot h_2(1-h_2) \]
+        \item Gradientes da camada oculta (delta do neurônio $\times$ entrada que chega pelo peso):
+        \[ \frac{\partial L}{\partial w_{11}} = \delta_{h_1} x_1, \quad \frac{\partial L}{\partial w_{12}} = \delta_{h_1} x_2, \quad \frac{\partial L}{\partial w_{21}} = \delta_{h_2} x_1, \quad \frac{\partial L}{\partial w_{22}} = \delta_{h_2} x_2 \]
+    \end{itemize}
+    Padrão geral: \textbf{gradiente de um peso = delta do neurônio onde ele chega $\times$ valor que entra por ele}. E o delta de um neurônio oculto = delta da frente $\times$ peso que os liga $\times$ derivada da sua sigmoide.
+
+    \emph{Atualização dos pesos} (só no final, todos de uma vez):
+    \[
+        v_i \leftarrow v_i - \eta\frac{\partial L}{\partial v_i}, \qquad w_{ij} \leftarrow w_{ij} - \eta\frac{\partial L}{\partial w_{ij}}
+    \]
+
+    \textbf{Exemplo completo (uma iteração):}
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|c|c|c}
+        \hline
+        Peso & Antes & Gradiente & Depois \\
+        \hline
+        $v_1$ & $-2$ & $\delta_{out} h_1 = -0.034$ & $-1.983$ \\
+        $v_2$ & $-2$ & $\delta_{out} h_2 = -0.034$ & $-1.983$ \\
+        $w_{11}$ & $1$ & $\delta_{h_1} x_1 = 0.018$ & $0.991$ \\
+        $w_{12}$ & $1$ & $\delta_{h_1} x_2 = 0$ & $1$ \\
+        $w_{21}$ & $1$ & $\delta_{h_2} x_1 = 0.018$ & $0.991$ \\
+        $w_{22}$ & $1$ & $\delta_{h_2} x_2 = 0$ & $1$ \\
+        \hline
+        \end{tabular}
+    \end{table}
+    com $\delta_{h_1} = \delta_{h_2} = (-0.046)(-2)(0.197) \approx 0.018$. Note que $w_{12}$ e $w_{22}$ não mudam porque $x_2 = 0$: se a entrada não participou, o peso dela não tem culpa no erro.
+
+    \item \textbf{Redes Neurais - Convolucionais}
 
     \item \textbf{Agentes}
 
