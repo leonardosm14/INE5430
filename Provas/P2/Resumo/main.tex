@@ -488,6 +488,80 @@
 
     \item \textbf{Redes Neurais - Convolucionais}
 
+    São chamadas de CNNs, e são usadas na área de visão computacional para o processamento e análise de imagens digitais: detecção de objetos, classificação de objetos, veículos autônomos e etc.
+
+    Digitalmente, uma imagem é representada através de uma matriz de pixels, tal que cada pixel é composto por um valor de 24 bits com 3 canais de cor (8 bits em cada), no formato RGB. Na criação de datasets, fazemos marcações sobre as imagens a fim de indicar características desejadas.
+
+    Uma CNN é uma rede neural tradicional, porém: 
+
+    \begin{itemize}
+        \item Transforma os dados na camada de entrada, o que evita que todos os dados de uma imagem sejam usados.
+        \item Automatiza a descoberta de características mais relevantes de uma imagem.
+    \end{itemize}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.5\linewidth]{figures/CNN.jpg}
+    \end{figure}
+
+    Em CNNs, temos algumas operações características, sendo elas: convolução, pooling, flattening e rede neural densa.
+
+    \begin{itemize}
+        \item \textbf{Operação de Convolução:} é o processo de adicionar cada elemento da imagem para seus viznhos, ponderado por um kernel (matriz). Ou seja, é a multiplicação entre a matriz de entrada com uma matriz de valor definido, cujo objetivo é aplicar efeitos (desfoque, delinear bordas e etc).
+
+        Facilita o processamento, pois reduz o tamanho de imagem e detecta as principais características.
+
+        Na prática, teremos uma imagem e várias aplicações de kernels, em que o resultado é um conjunto de mapas de características, também conhecido como camada de convolução.
+
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.4\linewidth]{figures/kernel.png}
+        \end{figure}
+
+        \item \textbf{Pooling:} realiza uma abstração da matriz, que busca diminuir ainda mais a dimensão da operação de convolução. Etapa usada para obter os valores mais expressisos de uma determinada região.
+
+        Temos alguns tipos diferentes de pooling. Os principais exemplos são o Max Pooling, que extrai o maior valor de uma região de acordo com um stride (janela) $n \times m$, e o Average Pooling, que extrai a média.
+
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.4\linewidth]{figures/pooling.png}
+        \end{figure}
+
+        \newpage
+
+        Neste momento, podemos utilizar uma função de ativação a fim de obter mais características relevantes. Um exemplo é a \texttt{ReLU} (Rectified Linear Unit), tal que
+
+        \texttt{ReLU(x) = max(0, x)}. Ou seja, se o valor for 0 ou positivo, mantém o valor, caso contrário, zera. É muito utilizada por conta do seu baixo custo computacional.
+
+        Como já visto, temos outras funções com o a Sigmóide, e também a Tanh. Ambas possuem um termo $e^u$, que as torna computacionalmente caras, e com lenta convergência quando comparamos com a ReLU. 
+
+        \item \textbf{Flattening}: etapa de achatamento, transforma a matriz em um vetor (única coluna), que é utilizado para alimentar a entrada de uma rede neural.
+    \end{itemize}
+
+    Temos também os parâmetros de uma rede neural, utilizados para análise de performance.
+
+    \begin{itemize}
+        \item \textbf{Erro/Perda (loss):} métrica para avaliar a qualidade dos parâmetros aprendidos durante a etapa de treinamento como, por exemplo, os pesos;
+        \item \textbf{Acurácia:} porcentagem de vezes que o modelo acerta. Comparação do valor obtido pela rede com o resultado esperado;
+    \end{itemize}
+
+    Nosso objetivo é sempre minimizar o erro e aumentar a acurácia.
+
+    \begin{itemize}
+        \item Batch Size: quantidade de entradas que serão passadas para a rede;
+        \item Época: quantidade de vezes que todos os dados de entradas serão processados;
+    \end{itemize}
+
+    Se temos 1000 entradas e batch size de 10, então a rede irá processar 10 entradas por vez e atualizar os pesos. 100 batches para executar uma época completa. Quanto maior o batch size, mais rápido o treinamento, porém, é necessário mais memória.
+
+    Valores maiores podem afetar a generalização da rede. Deve ser testado com base no dataset e poder computacional disponível.
+
+    O número ideal de épocas também depende da complexidade do dataset. Um bom valor inicial é três vezes o número de colunas do dataset. Aumentar a quantidade e verificar o impacto na acurácia e no erro. Se a performance estiver melhorando ao final do treinamento, aumentar a quantidade de épocas. Se estiver estável, diminuir a quantidade de épocas.
+
+    Existem mecanismos de Early Stopping para ajudar a encontrar o valor ideal.
+
+    Outra função de ativação muito comum, geralmente utilizada na saída, é a Softmax, dada por $\text{Softmax}(z_i) = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}$. Em problemas de classificação, ela calcula a probabilidade de um evento pertencer a uma determinada classe.
+
     \item \textbf{Agentes}
 
     \item \textbf{Agentes: Planos}
