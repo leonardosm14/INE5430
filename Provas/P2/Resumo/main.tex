@@ -56,7 +56,184 @@
 
     Não é possível representar o \texttt{xor} com um único neurônio, mas com dois neurônios podemos modelar $a \oplus b = \bar{a} \land b \lor a \land \bar{b}$.
 
-    \textbf{Perceptron}: algoritmo de aprendizagem de um único neurônio.
+    \textbf{Perceptron}: algoritmo de aprendizagem de um único neurônio. Nessa abordagem, o neurônio é treinado com base no erro obtido, calculado através por $e(t) = d(t) - y(t)$, em que $d(t)$ é o valor desejado e $y(t)$ é a saída (valor obtido), para uma iteração $t$.
+
+    Algoritmo:
+
+    \begin{itemize}
+        \item Início ($t=0$):
+        \begin{itemize}
+            \item Definir valor de $\eta$, tal que $0 \leq \eta \leq 1$.
+            \item Iniciar $w(0)$ com valores nulos ou aleatórios.
+        \end{itemize}
+        \item Funcionamento:
+        \begin{itemize}
+            \item Selecionar vetor de entrada $x(t)$.
+            \item Calcular ativação $u(t)$.
+            \item Calcular saída $y(t)$.
+        \end{itemize}
+        \item Treinamento:
+        \begin{itemize}
+            \item Calcular erro $e(t) = d(t) - y(t)$.
+            \item Ajustar pesos via regra de aprendizagem.
+            \item Verificar critério de parada
+            \begin{itemize}
+                \item Se atendido, finalizar treinamento;
+                \item Caso contrário, fazer $t=t+1$ e voltar para passo 2 (funcionamento).
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+
+    O valor $\eta$ representa a taxa de aprendizagem, que indica quanto iremos ajustar os pesos em função do erro. A escolha desse valor é parametrizável, e devemos levar em consideração a precisão que desejamos obter ao final. Com $\eta \approx 1$, convergimos mais rápido (menos iterações), porém temos uma solução mais grosseira, que pode gerar mais erros quando a rede for pra produção. Por outro lado, com $\eta \approx 0$, leva muitas iterações porém gera uma solução mais fina, com menos chances de erro posteriormente. Normalmente, começamos com $\eta \approx 0.5$.
+
+    Os vetores de entrada são justamente as entradas vistas antes, ordenadas:
+
+
+    \[
+        x(t) = \begin{pmatrix}
+        x_0 \\
+        x_1 \\
+        x_2
+        \end{pmatrix}
+        \qquad
+        w(t) = \begin{pmatrix}
+        w_0 \\
+        w_1 \\
+        w_2
+        \end{pmatrix}
+    \]
+
+    Para calcular $u$, seguimos a mesma lógica de antes, que é um produto escalar ($\cdot$): 
+
+    $u(t) = x(t) \cdot w(t)$.
+
+    A regra de aprendizagem é calculada através de:
+
+    \[
+        w(t+1) = w(t) + (\eta \times e) \cdot x(t)
+    \]
+
+    Exemplo: seja um neurônio que representa a função lógica \texttt{or}, com três entradas ($x_0, x_1, x_2$), tal que $y(t) = 0$, se  $u(t) \leq 0$, e 1 caso contrário. Considere $\eta = 0.5$, e que os pesos do vetor $w$ são nulos, inicialmente, e que o $x_0 = -1$.
+
+    Para $t=1$ (primeira iteração): $w(1) = [0 \hspace{1em} 0 \hspace{1em} 0]$ e $x(1) = [-1 \hspace{1em} 0 \hspace{1em} 0]$.
+
+    \[
+        u(1) = 
+        \begin{pmatrix}
+        -1 \\
+        0 \\
+        0
+        \end{pmatrix}
+        \cdot 
+        \begin{pmatrix}
+        0 \\
+        0 \\
+        0
+        \end{pmatrix}
+        = 0,
+        \qquad 
+        y(1) = 0,
+        \qquad
+        e(1) = 0 - 0 = 0.
+    \]
+
+    Para a segunda iteração, realizamos o ajuste seguindo a regra de aprendizagem -- neste caso, como o erro foi zero, esperamos $w(2) = w(1)$.
+
+    \[
+        w(2) = w(1) + (0.5 \times 0) \cdot
+         \begin{pmatrix}
+            -1 \\
+            0 \\
+            0
+        \end{pmatrix} 
+        = 
+        \begin{pmatrix}
+            0 \\
+            0 \\
+            0
+        \end{pmatrix}
+        = w(1)
+    \]
+
+    Ou seja, para essa iteração, não houve ajuste dos pesos. Para a segunda iteração, consideramos o próximo par de entradas  $x(2) = [-1 \hspace{1em} 0 \hspace{1em} 1]$, cujo a saída esperada para \texttt{or} é 1.
+
+    \[
+        u(2) = 
+        \begin{pmatrix}
+        -1 \\
+        0 \\
+        1
+        \end{pmatrix}
+        \cdot 
+        \begin{pmatrix}
+        0 \\
+        0 \\
+        0
+        \end{pmatrix}
+        = 0,
+        \qquad 
+        y(2) = 0,
+        \qquad
+        e(2) = 1 - 0 = 1.
+    \]
+
+    Realizando ajuste:
+
+    \[
+        w(3) = w(2) + (0.5 \times 1) \cdot
+         \begin{pmatrix}
+            -1 \\
+            0 \\
+            1
+        \end{pmatrix} 
+        = \begin{pmatrix}
+        0 \\
+        0 \\
+        0
+        \end{pmatrix} +
+        \begin{pmatrix}
+            -0.5 \\
+            0 \\
+            0.5
+        \end{pmatrix}
+        =
+        \begin{pmatrix}
+            -0.5 \\
+            0 \\
+            0.5
+        \end{pmatrix}
+    \]
+
+    Como cada época irá passar por todo conjunto de dados $n$ vezes, nosso novo peso ajustado já é aplicado à próxima entrada $x(3) = [-1 \hspace{1em} 1 \hspace{1em} 0]$, cujo a saída esperada para \texttt{or} é 1.
+
+    \[
+        u(3) = 
+        \begin{pmatrix}
+        -1 \\
+        1 \\
+        0
+        \end{pmatrix}
+        \cdot 
+        \begin{pmatrix}
+        -0.5 \\
+        0 \\
+        0.5
+        \end{pmatrix}
+        = 0.5,
+        \qquad 
+        y(2) = 1,
+        \qquad
+        e(2) = 1 - 1 = 0.
+    \]
+
+    Ou seja, já que obtivemos erro 0 novamente, teremos $w(4) = w(3)$.
+
+    Esse processo segue a diante, para a próxima entrada $x(3) = [-1 \hspace{1em} 1 \hspace{1em} 1]$. Em resumo, obtemos erro 0 novamente, de modo que $w(5) = w(4)$. Neste ponto, todas nossas entradas já foram processadas, o que significa que a rede tem duas opções: começar do início (com $x(6) = [-1 \hspace{1em} 0 \hspace{1em} 0]$), ou parar (com base no número de épocas selecionado).
+
+    Rodando novamente, vamos obter $y(5) = 1, \hspace{0.3em} e(5) = -1,  \hspace{0.3em} w(6) = \begin{pmatrix} 0 \\ 0 \\ 0.5 \end{pmatrix}$.
+
+    E assim por diante, até que não tenhamos mais erros ou número de épocas seja obtido. Ao final do treino, pela iteração $t=13$, não obtemos mais erros e terminamos com os pesos $w(13) = \begin{pmatrix} -0.5 \\ 0.5 \\ 0.5 \end{pmatrix}$.
+
     
     \item \textbf{Redes Neurais: MLP e Convolucionais}
 
