@@ -1,0 +1,72 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usepackage{float}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+\usepackage{emoji}
+
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Resumo - Prova 2 - INE5430}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item \textbf{Redes Neurais Artificiais}
+
+    Antes, vamos relembrar dois conceitos:
+
+    \begin{itemize}
+        \item IA Simbólica: baseadas em lógica. Vimos as Ontologias e os Agentes. No primeiro, usamos o raciocío teoríco do conhecimento explícito para extrair mais conhecimento implícito. Já nos agentes, temos raciocínio prático, cujo a saída são ações.
+        \item IA Conexionista: buscam representar conhecimento implícito a partir de rede de neurônios. Utilizada para reconher padrões, calcular chances de terminados eventos. A partir de um conjunto inicial de dados, queremos fazer generalizações para outros dados que essa rede irá receber posteriormente.
+    \end{itemize}
+
+    Neurônios possuem dendritos, que servem como entrada, o axônios, que leva informação para outro neurônio, e o corpo celular com núcleo, onde a mensagem é processada.
+
+    O neurônio artificial proposto por McCullough \& Pitts pode ser visto abaixo. Temos que $x_1, x_2, \cdots, x_n$ são as entradas, com $x_0$ sendo uma entrada fixa, $w_{1}, w_{2}, \cdots, w_{n}$ são os pesos sinápticos, de modo que $w_{0}$ é o limiar (bias), representado por $\theta$, e $u$ é a função de ativação. Nesse exemplo, $u = w_1 x_1 + w_2 x_2 + (-1) \times \theta$ (somatório). A ideia é que o limiar seja ultrapassado para que o resultado seja passado a diante.
+
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.7\linewidth]{figures/artificial_neuron.png}
+    \end{figure}
+
+    O valor de $u$ passa por uma função de threshold (ou de tradução), por exemplo $y = 1$, se $u>0$ e $y = -1$ caso contrário.
+
+    A função de $u$ é linear, então forma uma reta que busca separar as categorias. Com um único neurônio simples, podemos fazer a classificação de entradas de portas lógicas, por exemplo: \texttt{and, or, not}.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.7\linewidth]{figures/ports.png}
+    \end{figure}
+
+    Não é possível representar o \texttt{xor} com um único neurônio, mas com dois neurônios podemos modelar $a \oplus b = \bar{a} \land b \lor a \land \bar{b}$.
+
+    \textbf{Perceptron}: algoritmo de aprendizagem de um único neurônio.
+    
+    \item \textbf{Redes Neurais: MLP e Convolucionais}
+
+    \item \textbf{Agentes}
+
+    \item \textbf{Agentes: Planos}
+
+    \item \textbf{Algoritmos Genéticos}
+
+    \item \textbf{Sistemas Difusos}
+\end{enumerate}
+
+\end{document}
