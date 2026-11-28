@@ -13,6 +13,7 @@
 \usetikzlibrary{positioning,arrows.meta,calc,fit}
 \usepackage{subcaption}
 \usepackage{hyperref}
+\usepackage{algorithm2e}
 \hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
 \usepackage{emoji}
 
@@ -563,6 +564,94 @@
     Outra função de ativação muito comum, geralmente utilizada na saída, é a Softmax, dada por $\text{Softmax}(z_i) = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}}$. Em problemas de classificação, ela calcula a probabilidade de um evento pertencer a uma determinada classe.
 
     \item \textbf{Agentes}
+
+    Relembrando ontologias, que temos reconhecimento teórico, sempre estamos buscando mais conhecimento. Todavia, em relação a agentes, estamos buscando como saída uma ação a ser tomada, como representação de raciocínio prático.
+
+    Os agentes estão inseridos em um ambiente, observado através de sensores. Se baseia em percepção, decisão e ação (feita pelos atuadores).
+
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.4\linewidth]{figures/agent.png}
+    \end{figure}
+
+    O agente fica sempre nesse loop, em função dos objetivos. 
+
+    A decisão é composta pela etapa de deliberação e raciocínio instrumental. Na primeira, define o que ele quer/deve fazer em determinado instante. Já na última, define como que ele irá realizar tal ação. 
+
+    Agentes Inteligentes tem determinadas características:
+
+    \begin{itemize}
+        \item \textbf{Reatividade:} reage em tempo hábil ao ambiente;
+        \item \textbf{Autonomia:} não requer controle externo;
+        \item \textbf{Pró-atividade:} atua para alcançar suas metas;
+        \item \textbf{Sociabilidade:} cooperação, coordenação;
+        \item \textbf{Localidade:} inserido em um ambiente - atuação/percepção;
+        \item \textbf{Flexibilidade, robustez...} 
+    \end{itemize}
+
+    \textbf{Perspectiva Intencional:} visa modelar sistemas utilizando crenças, desejos e racionalidade. Com base nisso, criamos os Agentes BDI (Beliefs, Desires and Intentions).
+
+    A crença representa a visão de ambiente do agente, que podem ser mutáveis. Quando recebemos uma entrada, os dados passam pela Função de Revisão de Crenças (FRC), que adiciona novas crenças a base de conhecimento e/ou atualiza as antigas, podendo removê-las.
+
+    Os desejos são restringidos com base no que está disponível no ambiente, cujo as opções são influenciadas pelas crenças e intenções. São possibilidades, de modo que possa ter contradições entre elas.
+
+    Já nas intenções, temos possibilidades que o agente está comprometido a realizar.
+
+    O Filtro recebe as crenças, desejos e intenções, a fim de atualizar as possibilidades de decisões.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.75\linewidth]{figures/bdi.png}
+    \end{figure}
+
+    \newpage
+    Para o BDI, temos o seguinte algoritmo:
+
+    \begin{algorithm}[H]
+        $B \gets B_0$; \tcp{Crenças iniciais}
+        $I \gets I_0$; \tcp{Intenções iniciais}
+
+        \While{\textbf{true}}{
+            obtém a próxima percepção $p$ através dos sensores;\\
+            $B \gets brf(B, p)$;\\
+            $D \gets options(B, I)$;\\
+            $I \gets filter(B, D, I)$;\\
+            $\pi \gets plan(B, I, A_c)$; \tcp{$A_c$ é o conjunto de ações}
+
+            \While{$\neg(empty(\pi) \lor succeeded(I, B) \lor impossible(I, B))$}{
+                $\alpha \gets \pi[0]$; \tcp{Primeiro elemento de $\pi$}
+                $execute(\alpha)$;\\
+                $\pi \gets \pi[1:]$; \tcp{Remove a primeira ação de $\pi$}
+                observa o ambiente para obter a próxima percepção $p$;\\
+                $B \gets brf(B, p)$;
+
+                \If{$reconsider(I, B)$}{
+                    $D \gets options(B, I)$;\\
+                    $I \gets filter(B, D, I)$;
+                }
+
+                \If{$\neg sound(\pi, I, B)$}{
+                    $\pi \gets plan(B, I, A_c)$;
+                }
+            }
+        }
+    \end{algorithm}
+
+    Significado de cada método:
+
+    \begin{itemize}
+        \item \textbf{$brf(B, p)$} (\textit{belief revision function}): revisa as crenças a partir da nova percepção $p$, adicionando, atualizando ou removendo crenças;
+        \item \textbf{$options(B, I)$}: gera os desejos (opções possíveis) com base nas crenças atuais e nas intenções já assumidas;
+        \item \textbf{$filter(B, D, I)$}: delibera entre os desejos, escolhendo com quais o agente se compromete -- resultam nas novas intenções;
+        \item \textbf{$plan(B, I, A_c)$}: raciocínio instrumental; gera um plano $\pi$ (sequência de ações de $A_c$) para alcançar as intenções;
+        \item \textbf{$execute(\alpha)$}: executa a ação $\alpha$ no ambiente por meio dos atuadores;
+        \item \textbf{$empty(\pi)$}: verifica se o plano acabou (não há mais ações);
+        \item \textbf{$succeeded(I, B)$}: verifica, segundo as crenças, se as intenções já foram alcançadas;
+        \item \textbf{$impossible(I, B)$}: verifica, segundo as crenças, se as intenções se tornaram impossíveis;
+        \item \textbf{$reconsider(I, B)$}: decide se vale a pena deliberar novamente (reconsiderar as intenções), equilibrando o custo de deliberar com a mudança do ambiente;
+        \item \textbf{$sound(\pi, I, B)$}: verifica se o plano $\pi$ ainda é válido para atingir $I$ dadas as crenças $B$; caso não seja, replaneja.
+    \end{itemize}
 
     \item \textbf{Agentes: Planos}
 
