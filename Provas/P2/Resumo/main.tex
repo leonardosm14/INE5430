@@ -782,6 +782,172 @@
 
     \item \textbf{Algoritmos Genéticos}
 
+    A computação evolutiva tem como objetivo desenvolver modelos computacionais que tem como inspiração fenômenos da natureza.
+
+    \textbf{Evolução e seleção natural:} indivíduos melhor adaptados ao ambiente têm maiores chances de sobreviver e passar suas características para gerações futuras. Os três mecanismos principais são: reprodução, seleção e mutação.
+
+    Os algoritmos genéticos propostos por Holland são uma família de modelos computacionais inspirados na evolução, que incorporam uma solução potencial para um problema específico numa estrutura semelhante a de um cromossomo e aplicam operadores biológicos de forma a preservar informações críticas e relativas à solução do problema. Partimos de soluções ``ruins'' e, através desses operadores, evoluímos gradativamente para soluções ``boas''. São muito usados em problemas de \textbf{otimização} e busca, quando o espaço de soluções é grande demais para testar tudo.
+
+    \textbf{Terminologia:}
+
+    \begin{itemize}
+        \item \textbf{Indivíduo / cromossomo:} uma solução candidata, codificada como um vetor (ex.: \texttt{01101}).
+        \item \textbf{Gene:} cada posição do cromossomo; \textbf{alelo:} o valor que o gene assume (ex.: 0 ou 1).
+        \item \textbf{Genótipo} é a codificação (\texttt{01101}); \textbf{fenótipo} é o que ela representa ($x = 13$).
+        \item \textbf{População:} conjunto de indivíduos de uma \textbf{geração}.
+        \item \textbf{Fitness (aptidão):} função que mede o quão boa é uma solução. É ela que guia a evolução.
+        \item \textbf{Codificação:} binária (mais clássica), inteira, real, permutação (ex.: ordem das cidades no caixeiro-viajante), caracteres, etc.
+    \end{itemize}
+
+    \textbf{Algoritmo geral:}
+
+    \begin{algorithm}[H]
+        $t \gets 0$;\\
+        inicializa a população $P(t)$ aleatoriamente;\\
+        avalia o fitness de cada indivíduo de $P(t)$;
+
+        \While{critério de parada não for atingido}{
+            $t \gets t + 1$;\\
+            seleciona os pais de $P(t-1)$ \tcp{roleta, torneio, ranking...}
+            aplica o cruzamento nos pais com probabilidade $p_c$;\\
+            aplica a mutação nos filhos com probabilidade $p_m$;\\
+            avalia o fitness dos filhos;\\
+            forma $P(t)$ a partir dos filhos (e, opcionalmente, da elite de $P(t-1)$);
+        }
+        \Return melhor indivíduo encontrado;
+    \end{algorithm}
+
+    Critérios de parada comuns: número máximo de gerações, fitness atingiu um valor desejado, ou a população convergiu (não há melhora há várias gerações).
+
+    \textbf{Métodos de seleção}
+
+    A seleção escolhe quais indivíduos serão os pais da próxima geração. A ideia é dar \textbf{mais chance aos mais aptos}, mas sem eliminar totalmente os piores, para manter a diversidade (um indivíduo ruim pode ter um ``pedaço'' bom da solução).
+
+    \begin{itemize}
+        \item \textbf{Roleta (seleção proporcional ao fitness):} cada indivíduo ocupa uma fatia de uma roleta proporcional ao seu fitness. A probabilidade de $i$ ser escolhido é
+        \[
+            p_i = \frac{f_i}{\sum_{j=1}^{N} f_j}
+        \]
+        Gira-se a roleta $N$ vezes (sorteia-se um número em $[0,1)$ e vê-se em qual fatia acumulada ele cai).
+
+        \textit{Problemas:} se surgir um ``super-indivíduo'' com fitness muito maior que os demais, ele domina a roleta e a população perde diversidade rapidamente (\textbf{convergência prematura} para um ótimo local). Também não funciona direto com fitness negativo ou com problemas de minimização (é preciso transformar o fitness antes). Quando os fitness são muito parecidos, a pressão seletiva fica fraca (quase um sorteio uniforme).
+
+        \item \textbf{Torneio:} sorteiam-se $k$ indivíduos aleatoriamente (normalmente $k = 2$ ou $3$) e o de \textbf{maior fitness} entre eles vence e vira pai. Repete-se até ter todos os pais.
+
+        O tamanho $k$ controla a \textbf{pressão seletiva}: $k$ grande favorece muito os melhores; $k$ pequeno dá mais chance aos piores. Vantagens: simples, eficiente, só depende da \textbf{comparação} entre fitness (então funciona com fitness negativo e com minimização, basta escolher o menor) e não sofre tanto com super-indivíduos.
+
+        \item \textbf{Ranking (classificação):} ordena-se a população pelo fitness e a probabilidade de seleção passa a depender da \textbf{posição} no ranking, e não do valor do fitness. Com $N$ indivíduos, o pior recebe posição 1 e o melhor posição $N$:
+        \[
+            p_i = \frac{\text{rank}_i}{\sum_{j=1}^{N} j} = \frac{\text{rank}_i}{N(N+1)/2}
+        \]
+        Resolve o problema do super-indivíduo (ser muito melhor ou só um pouco melhor dá a mesma vantagem), mas exige ordenar a população.
+
+        \item \textbf{Elitismo:} não é um método de seleção por si só, mas uma estratégia complementar: os $e$ melhores indivíduos são \textbf{copiados diretamente} para a próxima geração, sem cruzamento nem mutação. Garante que a melhor solução encontrada nunca é perdida.
+    \end{itemize}
+
+    \textbf{Operadores genéticos}
+
+    \begin{itemize}
+        \item \textbf{Cruzamento (crossover):} combina dois pais para gerar filhos, ocorre com probabilidade $p_c$ (alta, ex.: 60\%--90\%). Explora as boas características já existentes.
+        \begin{itemize}
+            \item \textbf{Um ponto:} sorteia-se um ponto de corte e trocam-se as partes após ele.\\
+            \texttt{011|01} + \texttt{110|00} $\Rightarrow$ \texttt{011|00} e \texttt{110|01}
+            \item \textbf{Dois pontos:} troca-se o trecho entre dois cortes.\\
+            \texttt{0|110|1} + \texttt{1|100|0} $\Rightarrow$ \texttt{0|100|1} e \texttt{1|110|0}
+            \item \textbf{Uniforme:} para cada gene, sorteia-se de qual pai ele vem (usando uma máscara).\\
+            máscara \texttt{10110}: filho pega o gene do pai 1 onde há 1 e do pai 2 onde há 0.
+        \end{itemize}
+
+        \item \textbf{Mutação:} altera aleatoriamente genes de um indivíduo, com probabilidade $p_m$ \textbf{baixa} (ex.: 0,1\%--5\% por gene). Na codificação binária, inverte-se o bit (\texttt{01100} $\Rightarrow$ \texttt{\textbf{1}1100}); em permutações, trocam-se duas posições. Serve para trazer \textbf{diversidade} e explorar regiões novas do espaço de busca, evitando que o algoritmo fique preso em ótimos locais. Se $p_m$ for alto demais, o algoritmo vira uma busca aleatória.
+    \end{itemize}
+
+    Resumindo: a \textbf{seleção} e o \textbf{cruzamento} fazem a \textit{exploração local} (aproveitam o que já é bom), enquanto a \textbf{mutação} faz a \textit{exploração global} (procura coisas novas).
+
+    \textbf{Exemplo completo: maximizar $f(x) = x^2$, com $x \in \{0, \dots, 31\}$}
+
+    \begin{itemize}
+        \item \textbf{Codificação:} como $31 = 11111_2$, cada indivíduo é um cromossomo binário de 5 genes. Ex.: \texttt{01101} $= 13$.
+        \item \textbf{Fitness:} o próprio $f(x) = x^2$. A solução ótima é \texttt{11111} ($x = 31$, $f = 961$).
+        \item \textbf{População inicial} (aleatória, $N = 4$):
+    \end{itemize}
+
+    \begin{table}[H]
+        \centering
+        \small
+        \begin{tabular}{c|c|c|c|c|c}
+        \hline
+        Indivíduo & Cromossomo & $x$ & $f(x) = x^2$ & $p_i = f_i / \sum f$ & Faixa acumulada \\
+        \hline
+        A & \texttt{01101} & 13 & 169 & 0,144 (14,4\%) & $[0{,}000;\ 0{,}144)$ \\
+        B & \texttt{11000} & 24 & 576 & 0,492 (49,2\%) & $[0{,}144;\ 0{,}636)$ \\
+        C & \texttt{01000} & 8  & 64  & 0,055 (5,5\%)  & $[0{,}636;\ 0{,}691)$ \\
+        D & \texttt{10011} & 19 & 361 & 0,309 (30,9\%) & $[0{,}691;\ 1{,}000)$ \\
+        \hline
+        \multicolumn{3}{c|}{Soma / Média / Máx.} & 1170 / 292,5 / 576 & 1,000 & \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}[scale=1.6]
+            % angulos acumulados: 0, 51.9, 229.0, 248.8, 360
+            \fill[blue!30]   (0,0) -- (0:1)     arc (0:51.9:1)     -- cycle;
+            \fill[red!35]    (0,0) -- (51.9:1)  arc (51.9:229:1)   -- cycle;
+            \fill[green!35]  (0,0) -- (229:1)   arc (229:248.8:1)  -- cycle;
+            \fill[orange!40] (0,0) -- (248.8:1) arc (248.8:360:1)  -- cycle;
+            \draw (0,0) circle (1);
+            \foreach \a in {0, 51.9, 229, 248.8} \draw (0,0) -- (\a:1);
+            \node at (26:0.65)    {\small A};
+            \node at (140:0.6)    {\small B (49\%)};
+            \node at (238.9:1.2)  {\small C};
+            \node at (304:0.6)    {\small D (31\%)};
+            \draw[-{Stealth}, thick] (1.45,0.55) -- (1.05,0.2);
+            \node[right] at (1.45,0.55) {\small ponteiro};
+        \end{tikzpicture}
+        \caption{Roleta da população inicial: B ocupa quase metade, C quase não aparece.}
+    \end{figure}
+
+    \textbf{1) Seleção por roleta.} Sorteamos 4 números: $0{,}05 \to$ A, $0{,}40 \to$ B, $0{,}58 \to$ B, $0{,}85 \to$ D. Pais selecionados: A, B, B, D. Note que B (o melhor) foi escolhido duas vezes e C (o pior) nenhuma -- o número esperado de cópias de cada um é $N \cdot p_i$: A $= 0{,}58$, B $= 1{,}97$, C $= 0{,}22$, D $= 1{,}23$.
+
+    \textit{E se fosse por torneio ($k=2$)?} Para cada pai, sorteamos 2 indivíduos e fica o melhor. Ex.: (C, D) $\to$ D; (A, B) $\to$ B; (A, C) $\to$ A; (B, D) $\to$ B. Repare que C só seria escolhido se fosse sorteado contra ele mesmo: o pior indivíduo nunca vence um torneio.
+
+    \textit{E se fosse por ranking?} Ordenando do pior ao melhor: C (rank 1), A (2), D (3), B (4). Soma dos ranks $= 10$, então $p_C = 10\%$, $p_A = 20\%$, $p_D = 30\%$, $p_B = 40\%$. Compare com a roleta: B cai de 49\% para 40\% e C sobe de 5,5\% para 10\%. A distribuição fica mais ``justa'', diminuindo a dominância do melhor.
+
+    \textbf{2) Cruzamento de um ponto} (pares A$\times$B e B$\times$D):
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|c|c|c|c|c}
+        \hline
+        Par & Pais & Corte & Filhos & $x$ & $f(x)$ \\
+        \hline
+        A $\times$ B & \texttt{0110|1} e \texttt{1100|0} & 4 & \texttt{0110|0} e \texttt{1100|1} & 12 e 25 & 144 e 625 \\
+        B $\times$ D & \texttt{11|000} e \texttt{10|011} & 2 & \texttt{11|011} e \texttt{10|000} & 27 e 16 & 729 e 256 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \textbf{3) Mutação.} Com $p_m$ baixo, a maioria dos genes não muda. Suponha que só o primeiro gene de \texttt{01100} sofra mutação: \texttt{01100} $\Rightarrow$ \texttt{\textbf{1}1100} ($x = 28$, $f = 784$). A mutação é importante porque o cruzamento só recombina o que já existe: se \textbf{todos} os indivíduos tivessem 0 em certa posição, nenhum cruzamento conseguiria gerar um 1 ali -- só a mutação.
+
+    \textbf{4) Nova geração:} \texttt{11100} (784), \texttt{11001} (625), \texttt{11011} (729), \texttt{10000} (256).
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|c|c|c}
+        \hline
+        Geração & Soma do fitness & Média & Melhor \\
+        \hline
+        0 & 1170 & 292,5 & 576 (\texttt{11000}) \\
+        1 & 2394 & 598,5 & 784 (\texttt{11100}) \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    Em uma única geração, a média mais que dobrou e o melhor indivíduo melhorou. Repetindo o ciclo (seleção $\to$ cruzamento $\to$ mutação $\to$ avaliação), a população converge para \texttt{11111} ($x = 31$). Se usássemos \textbf{elitismo} com $e = 1$, o melhor da geração anterior (\texttt{11000}) seria copiado direto, garantindo que o melhor fitness nunca piore de uma geração para outra.
+
+    \textbf{Parâmetros importantes:} tamanho da população $N$ (pequena perde diversidade; grande é lenta), taxa de cruzamento $p_c$, taxa de mutação $p_m$, método de seleção (e $k$, no torneio), uso de elitismo e critério de parada.
+
     \item \textbf{Sistemas Difusos}
 \end{enumerate}
 
