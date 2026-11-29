@@ -569,7 +569,6 @@
 
     Os agentes estão inseridos em um ambiente, observado através de sensores. Se baseia em percepção, decisão e ação (feita pelos atuadores).
 
-
     \begin{figure}[H]
         \centering
         \includegraphics[width=0.4\linewidth]{figures/agent.png}
@@ -654,6 +653,132 @@
     \end{itemize}
 
     \item \textbf{Agentes: Planos}
+
+    Segundo o AgentSpeak, um agente é formado por um conjunto de crenças e planos.
+
+    Lembrando do algoritmo BDI, existe a etapa $plan(B, I, A_c)$, que gera a sequência de ações para alcançar uma intenção. No AgentSpeak, o agente não precisa inventar esse plano do zero: quem programa o agente já deixa escrita uma biblioteca de planos, que funcionam como ``receitas''. Quando algo acontece, o agente procura na biblioteca uma receita adequada para aquela situação e, ao escolhê-la, ela passa a ser uma intenção (algo que ele está comprometido a executar).
+
+    A ideia de um plano pode ser lida como: \textit{``quando acontecer tal evento, se tal coisa for verdade, faça essas ações''}. Sua estrutura geral é:
+
+    \begin{verbatim}
+    evento tipo nome/literal : requisito/estado do mundo <-
+        acao 1;
+        acao 2;
+        acao n.
+    \end{verbatim}
+
+    Ou seja, temos três partes: o \textbf{evento} (o gatilho, antes do \texttt{:}), o \textbf{requisito} (também chamado de contexto, entre \texttt{:} e \texttt{<-}) e as \textbf{ações} (o corpo, depois do \texttt{<-}). As ações são separadas por \texttt{;} e o plano termina com ponto.
+
+    \begin{itemize}
+        \item \textbf{Evento e tipo:} indicam o que dispara o plano.
+
+        O evento pode ser de \textbf{adição} (\texttt{+}) ou de \textbf{remoção} (\texttt{-}), e o tipo pode ser uma \textbf{crença} (sem símbolo) ou um \textbf{desejo} (\texttt{!}). Combinando os dois, temos:
+
+    \begin{verbatim}
+    +estouEm(X, Y): ...              // nova crenca
+    -acordado(Aluno): ...            // crenca removida
+    +!hidratado: ...                 // novo desejo
+    +!assistindoNetflix(Serie): ...  // novo desejo
+    \end{verbatim}
+
+        Note a diferença: eventos de crença representam algo que \textbf{mudou} na visão de mundo do agente (normalmente por percepção), enquanto eventos de desejo representam algo que o agente \textbf{quer alcançar}.
+
+        \item \textbf{Requisito (estado do mundo):} é uma expressão lógica sobre as crenças, que precisa ser verdade para que o plano possa ser usado naquele momento. Podemos usar \texttt{\&} (e), \texttt{|} (ou), \texttt{not} (negação), comparações, e \texttt{true} quando não há restrição.
+
+        \begin{verbatim}
+        +estouEm(X, Y): true <-   // sempre aplicavel
+        -acordado(Aluno): emExplicacao | noCelular(Aluno) <-
+        +!hidratado: tenhoAgua(Qt) & Qt > 100 <-
+        +!assistindoNetflix(S): tenhoNetflix & not emAula <-
+        \end{verbatim}
+
+        Por exemplo, o desejo de se hidratar só pode ser atendido por esse plano se o agente acredita que tem água, e em quantidade maior que 100. Se o requisito for falso, o plano não é aplicável agora (mesmo que o evento tenha acontecido).
+
+        \item \textbf{Ações:} o que o agente faz quando o plano é executado. Dividem-se em dois grupos:
+
+        \begin{itemize}
+            \item \textbf{Internas:} mexem apenas no ``estado mental'' do agente (crenças e desejos), sem tocar no ambiente;
+            \item \textbf{Externas:} agem sobre o ambiente, por meio dos atuadores, ou fazem comunicação.
+        \end{itemize}
+    \end{itemize}
+
+    \textbf{Ações internas.} Temos alguns tipos:
+
+    \begin{itemize}
+        \item \textbf{Adicionar/remover crença} (\texttt{+} / \texttt{-}) e \textbf{adicionar desejo} (\texttt{!}):
+
+    \begin{verbatim}
+    +estouEm(X, Y): true <-
+        -posAntiga(Q1, Q2);   // remove a crenca antiga
+        +posAntiga(X, Y);     // adiciona uma nova crenca
+        !chegarEmCasa.        // cria um novo desejo
+    \end{verbatim}
+
+        Repare que adicionar uma crença ou um desejo dentro de um plano também gera um novo evento, que pode disparar outros planos. É assim que os planos ``conversam'' entre si: um plano pode criar um sub-objetivo (\texttt{!chegarEmCasa}) que será resolvido por outro plano.
+
+        \item \textbf{Verificação/consulta de crença} (\texttt{?}): pergunta à base de crenças se algo é verdade e, se tiver variáveis, descobre o valor delas.
+
+    \begin{verbatim}
+    -acordado(Aluno): emExplicacao | noCelular(Aluno) <-
+        ?ensinando(Assunto);     // consulta a base de crencas
+        !novaPergunta(Assunto).  // novo desejo
+    \end{verbatim}
+
+        Aqui, se o agente acredita em \texttt{ensinando(redes\_neurais)}, então \texttt{Assunto} passa a valer \texttt{redes\_neurais}, e o desejo criado é \texttt{!novaPergunta(redes\_neurais)}.
+
+        \item \textbf{Funções da arquitetura} (começam com \texttt{.}): ações prontas oferecidas pela própria plataforma.
+
+    \begin{verbatim}
+    -acordado(Aluno): emExplicacao | noCelular(Aluno) <-
+        ?ensinando(Assunto);
+        .print("Log: vou montar uma pergunta"); // console
+        !novaPergunta(Assunto);
+        .wait(10000);   // pausa a intencao atual
+        ...
+    \end{verbatim}
+    \end{itemize}
+
+    \textbf{Ações externas.} São escritas apenas com o nome da ação, \textbf{sem nenhum símbolo na frente}. O nome depende do que o ambiente oferece (é o ambiente que sabe o que significa ``bater palma'', por exemplo).
+
+    \begin{verbatim}
+    +!acordado(Aluno): tenhoSede <-
+        !hidratar;
+        .wait(10000);
+        baterPalma.     // acao externa: nenhum modificador antes do nome
+    \end{verbatim}
+
+    Resumindo os símbolos no corpo do plano: \texttt{+}/\texttt{-} mexem em crenças, \texttt{!} cria desejo, \texttt{?} consulta crença, \texttt{.} chama função da arquitetura, e sem símbolo é ação no ambiente.
+
+    \textbf{Unificação.} Por convenção, termos que começam com letra \textbf{maiúscula} são \textbf{variáveis} (\texttt{A}, \texttt{X}, \texttt{Vol}) e os com \textbf{minúscula} são \textbf{constantes/nomes} (\texttt{joao}, \texttt{bomHumor}). Unificar é ``encaixar'' um evento ou crença concreta no padrão do plano, descobrindo o valor das variáveis. Considere:
+
+    \begin{verbatim}
+    +alDormindo(Al): emAula(Assunto) <-
+        !acordado(Al).
+
+    +!acordado(A): pos(A, X, Y) & bomHumor <-
+        irAte(X, Y);
+        perguntar("bom dia").
+
+    +!acordado(A): true <-
+        ?voz(Vol);
+        Vol < 10;          // condicao para a intencao continuar
+        !aumentarVoz(3);
+        perguntar(A, "entendeu?").
+    \end{verbatim}
+
+    Acompanhando passo a passo, supondo que o agente perceba \texttt{alDormindo(joao)}:
+
+    \begin{enumerate}
+        \item O evento \texttt{+alDormindo(joao)} unifica com o primeiro plano, fazendo \texttt{Al = joao}. Se o agente acredita estar em aula (\texttt{emAula(...)}), o plano é aplicável e cria o desejo \texttt{!acordado(joao)}.
+        \item O evento \texttt{+!acordado(joao)} unifica com os \textbf{dois} planos seguintes (\texttt{A = joao}). Agora o agente verifica os requisitos:
+        \begin{itemize}
+            \item Se ele acredita em algo como \texttt{pos(joao, 3, 5)} e em \texttt{bomHumor}, o segundo plano é aplicável, com \texttt{X = 3} e \texttt{Y = 5}: ele vai até o aluno e diz ``bom dia''.
+            \item Caso contrário, sobra o terceiro plano, cujo requisito é \texttt{true}, funcionando como um ``plano padrão''.
+        \end{itemize}
+        \item No terceiro plano, \texttt{?voz(Vol)} descobre o volume atual. A linha \texttt{Vol < 10} é uma condição \textbf{no meio do corpo}: se for falsa, a intenção falha e para ali. Se for verdadeira, o agente aumenta a voz e pergunta ao aluno se entendeu.
+    \end{enumerate}
+
+    Ou seja, podemos ter vários planos para o mesmo evento, cada um adequado a uma situação diferente, e é o requisito (contexto) que decide qual deles será usado naquele momento.
 
     \item \textbf{Algoritmos Genéticos}
 
