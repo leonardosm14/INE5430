@@ -948,7 +948,210 @@
 
     \textbf{Parâmetros importantes:} tamanho da população $N$ (pequena perde diversidade; grande é lenta), taxa de cruzamento $p_c$, taxa de mutação $p_m$, método de seleção (e $k$, no torneio), uso de elitismo e critério de parada.
 
-    \item \textbf{Sistemas Difusos}
+    \item \textbf{Sistemas Difusos (Fuzzy)}
+
+    Tem como objetivo modelar conceitos \textbf{vagos ou imprecisos}, do jeito que um humano raciocina: ``o serviço foi \textit{bom}'', ``a água está \textit{morna}'', ``a gorjeta deve ser \textit{alta}''. Ao invés de verdadeiro/falso (0 ou 1), a lógica fuzzy trabalha com \textbf{graus de verdade} no intervalo $[0, 1]$.
+
+    \textbf{Conjunto clássico (crisp) $\times$ conjunto fuzzy}
+
+    \begin{itemize}
+        \item \textbf{Conjunto clássico:} um elemento pertence ou não pertence. Função característica $\chi_A(x) \in \{0, 1\}$. Ex.: ``alto'' $= $ altura $\geq 1{,}80$ m. Assim, quem tem 1,79 m \textbf{não} é alto, o que é pouco natural.
+        \item \textbf{Conjunto fuzzy (nebuloso):} conjunto com limites imprecisos, em que cada elemento possui um \textbf{grau de pertinência} $\mu_A(x) \in [0, 1]$. Ex.: $\mu_{alto}(1{,}79) = 0{,}9$; $\mu_{alto}(1{,}60) = 0{,}1$.
+    \end{itemize}
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}{0.45\linewidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[width=\linewidth, height=4cm, xmin=1.5, xmax=2.1, ymin=0, ymax=1.15, xlabel={altura (m)}, ylabel={$\chi_{alto}$}, ytick={0,1}, xtick={1.6,1.8,2.0}, x tick label style={/pgf/number format/use comma}]
+                    \addplot[blue, thick] coordinates {(1.5,0) (1.8,0)};
+                    \addplot[blue, thick] coordinates {(1.8,1) (2.1,1)};
+                    \addplot[blue, dashed] coordinates {(1.8,0) (1.8,1)};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{Clássico: transição abrupta.}
+        \end{subfigure}
+        \begin{subfigure}{0.45\linewidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[width=\linewidth, height=4cm, xmin=1.5, xmax=2.1, ymin=0, ymax=1.15, xlabel={altura (m)}, ylabel={$\mu_{alto}$}, ytick={0,0.5,1}, xtick={1.6,1.8,2.0}, x tick label style={/pgf/number format/use comma}, y tick label style={/pgf/number format/use comma}]
+                    \addplot[red, thick] coordinates {(1.5,0) (1.6,0) (1.85,1) (2.1,1)};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{Fuzzy: transição gradual.}
+        \end{subfigure}
+    \end{figure}
+
+    \textbf{Cuidado:} grau de pertinência \textbf{não é probabilidade}. $\mu_{alto}(1{,}79) = 0{,}9$ não quer dizer ``90\% de chance de ser alto'', e sim que a pessoa \textit{é alta em grau 0,9}. Além disso, um elemento pode pertencer a vários conjuntos ao mesmo tempo, e os graus não precisam somar 1.
+
+    \textbf{Funções de pertinência} mais comuns:
+
+    \begin{itemize}
+        \item \textbf{Triangular} $(a, b, c)$: sobe de $a$ até o pico em $b$ e desce até $c$.
+        \item \textbf{Trapezoidal} $(a, b, c, d)$: igual à triangular, mas com um patamar em 1 entre $b$ e $c$.
+        \item \textbf{Gaussiana} $(c, \sigma)$: $\mu(x) = e^{-(x-c)^2 / 2\sigma^2}$, suave e simétrica.
+        \item \textbf{Sigmoide} $(a, c)$: $\mu(x) = \frac{1}{1 + e^{-a(x - c)}}$, curva em ``S'' (boa para ``alto'', ``muito'', etc.).
+    \end{itemize}
+
+    \textbf{Variável linguística:} variável cujos valores são \textbf{palavras} em vez de números. É composta por:
+    \begin{itemize}
+        \item \textbf{Nome:} ex. \textit{Serviço}.
+        \item \textbf{Universo de discurso:} faixa de valores numéricos possíveis, ex. $[0, 10]$.
+        \item \textbf{Termos linguísticos:} os conjuntos fuzzy definidos sobre o universo, ex. \{ruim, médio, bom\}, cada um com sua função de pertinência.
+    \end{itemize}
+
+    \textbf{Operadores lógicos fuzzy.} Precisamos de funções matemáticas que generalizem o E, o OU e o NÃO da lógica clássica, ou seja, que deem o mesmo resultado quando as entradas forem 0 ou 1:
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{cc|cc|cc}
+        \hline
+        $A$ & $B$ & $A$ E $B$ & $\min(A,B)$ & $A$ OU $B$ & $\max(A,B)$ \\
+        \hline
+        0 & 0 & 0 & 0 & 0 & 0 \\
+        0 & 1 & 0 & 0 & 1 & 1 \\
+        1 & 0 & 0 & 0 & 1 & 1 \\
+        1 & 1 & 1 & 1 & 1 & 1 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \begin{itemize}
+        \item \textbf{E (interseção, t-norma):} $\mu_{A \cap B}(x) = \min(\mu_A(x), \mu_B(x))$ ou o produto $\mu_A \cdot \mu_B$.
+        \item \textbf{OU (união, s-norma):} $\mu_{A \cup B}(x) = \max(\mu_A(x), \mu_B(x))$ ou a soma probabilística $\mu_A + \mu_B - \mu_A \mu_B$.
+        \item \textbf{NÃO (complemento):} $\mu_{\bar{A}}(x) = 1 - \mu_A(x)$.
+    \end{itemize}
+
+    Ex.: se $\mu_A = 0{,}3$ e $\mu_B = 0{,}7$: $A$ E $B = 0{,}3$; $A$ OU $B = 0{,}7$; NÃO $A = 0{,}7$.
+
+    \textbf{Regras fuzzy:} o conhecimento é escrito como regras \textbf{SE} \textit{antecedente} \textbf{ENTÃO} \textit{consequente}, ex.: ``SE serviço é bom OU comida é boa ENTÃO gorjeta é alta''. Diferente da lógica clássica, uma regra pode ser \textbf{parcialmente} verdadeira e, então, seu consequente é aplicado \textbf{parcialmente}. Todas as regras são avaliadas \textbf{em paralelo}.
+
+    \textbf{Sistema de inferência fuzzy (Mamdani).} Recebe números precisos (\textit{crisp}) e devolve um número preciso, passando pelas etapas:
+
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}[node distance=0.5cm, box/.style={draw, rounded corners, align=center, minimum height=1cm, fill=blue!8, font=\small}]
+            \node (in) [align=center, font=\small] {Entradas\\crisp};
+            \node (f) [box, right=of in] {1. Fuzzi-\\ficação};
+            \node (r) [box, right=of f] {2--3. Inferência\\(regras)};
+            \node (a) [box, right=of r] {4. Agre-\\gação};
+            \node (d) [box, right=of a] {5. Defuzzi-\\ficação};
+            \node (out) [align=center, font=\small, right=of d] {Saída\\crisp};
+            \node (base) [draw, dashed, align=center, font=\small, below=0.6cm of r] {Base de regras};
+            \foreach \i/\j in {in/f, f/r, r/a, a/d, d/out} \draw[-{Stealth}] (\i) -- (\j);
+            \draw[-{Stealth}] (base) -- (r);
+        \end{tikzpicture}
+    \end{figure}
+
+    \begin{enumerate}[label=\arabic*.]
+        \item \textbf{Fuzzificação:} para cada entrada crisp, calcula-se o grau de pertinência em cada termo linguístico. Ex.: serviço $= 3 \Rightarrow \mu_{ruim} = 0{,}25$, $\mu_{médio} = 0{,}33$, $\mu_{bom} = 0$.
+        \item \textbf{Cálculo do antecedente:} aplica-se o operador fuzzy (E $= \min$, OU $= \max$) nos graus das partes do antecedente, obtendo um único número: o \textbf{grau de ativação} (força) da regra.
+        \item \textbf{Implicação:} o grau de ativação ``molda'' o conjunto fuzzy do consequente. Com o método do $\min$, o conjunto é \textbf{cortado} (truncado) na altura do grau de ativação; com o produto, ele é \textbf{escalado}.
+        \item \textbf{Agregação:} os conjuntos de saída de todas as regras são combinados em um único conjunto fuzzy, normalmente com o $\max$ (união).
+        \item \textbf{Defuzzificação:} transforma o conjunto agregado em um número crisp. Métodos:
+        \begin{itemize}
+            \item \textbf{Centróide (centro de gravidade):} o mais usado. $y^* = \dfrac{\int y \, \mu(y) \, dy}{\int \mu(y) \, dy}$ (no discreto, $\frac{\sum y_i \mu(y_i)}{\sum \mu(y_i)}$).
+            \item \textbf{Bissetor:} valor que divide a área em duas metades iguais.
+            \item \textbf{Média dos máximos (MOM):} média dos pontos onde $\mu$ é máximo (também existem o menor e o maior dos máximos).
+        \end{itemize}
+    \end{enumerate}
+
+    \textbf{Exemplo: sistema de gorjeta}
+
+    Queremos decidir a gorjeta (em \% da conta) a partir de duas entradas: a qualidade do \textbf{serviço} e da \textbf{comida}, ambas notas de 0 a 10. Sistema com 2 entradas, 1 saída e 3 regras.
+
+    \textit{Variáveis linguísticas:}
+
+    \begin{itemize}
+        \item \textbf{Serviço} $[0, 10]$: ruim $= $ triangular $(0, 0, 4)$; médio $= (2, 5, 8)$; bom $= (5, 10, 10)$.
+        \item \textbf{Comida} $[0, 10]$: ruim $= $ triangular $(0, 0, 5)$; boa $= $ sigmoide centrada em 7.
+        \item \textbf{Gorjeta} (saída) $[0, 26]$: baixa $= (0, 3, 6)$; média $= (6, 12, 16)$; alta $= (16, 26, 26)$.
+    \end{itemize}
+
+    \begin{figure}[H]
+        \centering
+        \pgfplotsset{fz/.style={width=0.33\linewidth, height=3.6cm, ymin=0, ymax=1.1, ytick={0,0.5,1}, y tick label style={/pgf/number format/use comma}, legend style={font=\tiny, at={(0.5,1.03)}, anchor=south, legend columns=-1}, every axis plot/.append style={thick}}}
+        \begin{tikzpicture}
+            \begin{axis}[fz, xmin=0, xmax=10, xlabel={serviço}, ylabel={$\mu$}]
+                \addplot[blue] coordinates {(0,1) (4,0) (10,0)};
+                \addplot[orange] coordinates {(0,0) (2,0) (5,1) (8,0) (10,0)};
+                \addplot[green!60!black] coordinates {(0,0) (5,0) (10,1)};
+                \legend{ruim, médio, bom}
+            \end{axis}
+        \end{tikzpicture}
+        \begin{tikzpicture}
+            \begin{axis}[fz, xmin=0, xmax=10, xlabel={comida}]
+                \addplot[blue] coordinates {(0,1) (5,0) (10,0)};
+                \addplot[orange, domain=0:10, samples=60] {1/(1+exp(-2*(x-7)))};
+                \legend{ruim, boa}
+            \end{axis}
+        \end{tikzpicture}
+        \begin{tikzpicture}
+            \begin{axis}[fz, xmin=0, xmax=26, xlabel={gorjeta (\%)}]
+                \addplot[blue] coordinates {(0,0) (3,1) (6,0) (26,0)};
+                \addplot[orange] coordinates {(0,0) (6,0) (12,1) (16,0) (26,0)};
+                \addplot[green!60!black] coordinates {(0,0) (16,0) (26,1)};
+                \legend{baixa, média, alta}
+            \end{axis}
+        \end{tikzpicture}
+    \end{figure}
+
+    \textit{Regras:}
+    \begin{itemize}
+        \item \textbf{R1:} SE serviço é ruim \textbf{OU} comida é ruim ENTÃO gorjeta é baixa.
+        \item \textbf{R2:} SE serviço é médio ENTÃO gorjeta é média. (não depende da comida)
+        \item \textbf{R3:} SE serviço é bom \textbf{OU} comida é boa ENTÃO gorjeta é alta.
+    \end{itemize}
+
+    \textit{Passo a passo para serviço $= 3$ e comida $= 8$:}
+
+    \textbf{1) Fuzzificação.}
+    \begin{itemize}
+        \item Serviço $= 3$: $\mu_{ruim} = \frac{4 - 3}{4} = 0{,}25$; $\mu_{médio} = \frac{3 - 2}{5 - 2} \approx 0{,}33$; $\mu_{bom} = 0$.
+        \item Comida $= 8$: $\mu_{ruim} = 0$; $\mu_{boa} = \frac{1}{1 + e^{-2(8-7)}} \approx 0{,}88$.
+    \end{itemize}
+
+    \textbf{2) Antecedentes} (OU $= \max$):
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|l|c|c}
+        \hline
+        Regra & Antecedente & Cálculo & Ativação \\
+        \hline
+        R1 & serviço ruim OU comida ruim & $\max(0{,}25;\ 0)$ & 0,25 \\
+        R2 & serviço médio & $0{,}33$ & 0,33 \\
+        R3 & serviço bom OU comida boa & $\max(0;\ 0{,}88)$ & 0,88 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \textbf{3) Implicação} ($\min$): cada conjunto de saída é cortado na altura da ativação da sua regra: ``baixa'' em 0,25, ``média'' em 0,33 e ``alta'' em 0,88.
+
+    \textbf{4) Agregação} ($\max$): juntamos as três formas cortadas em um único conjunto (área sombreada abaixo).
+
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[width=0.8\linewidth, height=4.5cm, xmin=0, xmax=26, ymin=0, ymax=1.1, xlabel={gorjeta (\%)}, ylabel={$\mu$}, ytick={0,1}, every axis plot/.append style={thin}]
+                \addplot[blue!40, dashed] coordinates {(0,0) (3,1) (6,0)};
+                \addplot[orange!50, dashed] coordinates {(6,0) (12,1) (16,0)};
+                \addplot[green!40!black, dashed] coordinates {(16,0) (26,1)};
+                % agregado: baixa cortada em 0.25, media em 0.333, alta em 0.88
+                \addplot[fill=red!25, draw=red, thick] coordinates {(0,0) (0.75,0.25) (5.25,0.25) (6,0) (8,0.333) (13.667,0.333) (16,0) (24.8,0.88) (26,0.88) (26,0)} \closedcycle;
+                \node[above, font=\scriptsize] at (axis cs:3,0.25) {0,25};
+                \node[above, font=\scriptsize] at (axis cs:10.8,0.333) {0,33};
+                \node[above, font=\scriptsize] at (axis cs:22,0.88) {0,88};
+                \draw[-{Stealth}, thick] (axis cs:16.24,-0.0) -- (axis cs:16.24,0.55);
+                \node[above, font=\small] at (axis cs:16.24,0.55) {centróide $\approx 16{,}2\%$};
+            \end{axis}
+        \end{tikzpicture}
+    \end{figure}
+
+    \textbf{5) Defuzzificação} (centróide): calculando o centro de gravidade da área agregada, obtemos uma gorjeta de aproximadamente \textbf{16,2\%}. Note que, mesmo com o serviço fraco, a comida muito boa ``puxou'' a gorjeta para cima (R3 tem a maior ativação), mas R1 e R2 a seguraram abaixo de ``alta''. Se usássemos a média dos máximos, o resultado seria $\approx 25{,}4\%$ (média do patamar de altura 0,88), mostrando que o método de defuzzificação influencia bastante a saída.
+
+    \textit{Observação:} no exemplo clássico do MATLAB (slides em inglês), as funções de pertinência são diferentes (gaussianas/trapézios, gorjeta de 0 a 25\%) e o resultado para as mesmas entradas é 16,7\%, mas o processo é exatamente o mesmo.
+
 \end{enumerate}
 
 \end{document}
