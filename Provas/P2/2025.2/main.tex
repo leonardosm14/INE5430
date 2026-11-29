@@ -1,0 +1,430 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{algorithm2e}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+\usepackage{emoji}
+
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Prova 2 - 2025.2 - INE5430}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item \textbf{A seguir apresenta-se um gráfico com os erros e acurácia (acc) de treino e teste de uma rede neural. Analise o gráfico e responda: Em modo de inferência (produção), você recomendaria utilizar os pesos advindos da última etapa do treinamento? Justifique sua resposta, discuta alternativas possíveis e explique como elas podem ser implementadas (em alto nível):}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\linewidth]{images/image4.png}
+    \end{figure}
+
+    \textbf{R:} Não recomendaria utilizar os pesos da última época. Observando o gráfico, a acurácia de teste atinge seu pico por volta da época 80 ($\approx 0{,}85$) e depois cai para valores entre $0{,}5$ e $0{,}6$, enquanto a acurácia de treino também diminui ($\approx 0{,}95 \rightarrow 0{,}7$--$0{,}8$). Por outro lado, o erro de teste continua diminuindo até a última época ($\approx 0{,}7$ na época 80 contra $\approx 0{,}2$ na época 110). Ou seja, as duas métricas indicam épocas diferentes, e é necessário escolher \emph{uma} métrica de seleção de acordo com o objetivo do problema. Como se trata de classificação, a métrica mais relevante em produção é a acurácia, de modo que os pesos da época 80 seriam a melhor escolha.
+
+    Uma ressalva importante: a escolha da melhor época não deve ser feita com o conjunto de \termo{teste}, pois isso vaza informação e torna a avaliação final otimista. O correto é separar um conjunto de \termo{validação}, usado para selecionar os pesos, e reservar o teste apenas para a avaliação final.
+
+    Alternativas e como implementá-las (em alto nível):
+    \begin{itemize}
+        \item \termo{Checkpointing (salvar o melhor modelo):} ao final de cada época, avaliar a rede no conjunto de validação e salvar os pesos somente se a métrica escolhida for melhor que a \emph{melhor obtida até então} (e não apenas melhor que a da época anterior). Assim, ao final do treino, tem-se os pesos da melhor época sem precisar armazenar todos.
+        \item \termo{Early Stopping:} monitorar a métrica de validação e, caso ela \emph{não melhore} por $N$ épocas consecutivas (paciência), interromper o treinamento e restaurar os melhores pesos salvos. Isso também economiza tempo de treino.
+        \item \termo{Retreino até a época ótima:} após identificar a melhor época ($\approx 80$), retreinar a rede com treino + validação por esse número de épocas, aproveitando mais dados.
+        \item \termo{Ajustes no treinamento:} como a acurácia de treino também cai após a época 80, há indícios de instabilidade (e não apenas \emph{overfitting}); reduzir a taxa de aprendizado quando a métrica estagnar (\emph{learning rate scheduling}) ou aplicar regularização (dropout, \emph{weight decay}, \emph{data augmentation}) pode tornar o treino mais estável.
+    \end{itemize}
+
+    \item \textbf{Considere uma rede neural projetada para classificar imagens em três categorias: cachorro, cavalo e zebra. A camada de saída da rede possui 3 neurônios com função de ativação softmax, cada um representando uma das classes. Para executar o treinamento dessa rede, é necessário elaborar um conjunto de dados com as imagens de entrada e seus respectivos valores verdade (labels). A tabela a seguir apresenta uma imagem de cada animal e a respectiva matriz de pixels resumida da imagem. Complete a última coluna da tabela com a representação adequada dos valores verdade a serem usados no treinamento.}
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|c|c}
+        \hline
+        Imagem & Matriz de pixels (resumida) & Valor verdade \\
+        \hline
+        \emoji{dog} &  [[120, 200, 85, ...], [60, 255, 90, ...], [30, 180, 75, ...], ...] & [1, 0, 0] \\
+        \hline
+        \emoji{horse} & [[200, 150, 40, ...], [80, 220, 130, ...], [55, 100, 200, ...], ...] & [0, 1, 0] \\
+        \hline
+        \emoji{zebra} & [[30, 30, 30, ...], [220, 220, 220, ...], [100, 100, 100, ...], ...] & [0, 0, 1] \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \textbf{R:} Como a camada de saída possui 3 neurônios com ativação softmax, a rede produz um vetor de 3 posições contendo uma distribuição de probabilidade sobre as classes (valores entre 0 e 1 que somam 1). Assim, os valores verdade devem ter o mesmo formato, utilizando a codificação \termo{one-hot}: cada classe é representada por um vetor com 1 na posição correspondente à classe correta e 0 nas demais. Considerando a ordem [cachorro, cavalo, zebra], temos $[1,0,0]$ para o \emoji{dog}, $[0,1,0]$ para o \emoji{horse} e $[0,0,1]$ para a \emoji{zebra}, ou seja, 100\% de probabilidade para a classe verdadeira. Durante o treinamento, esse vetor é comparado à saída da softmax por meio da \termo{entropia cruzada categórica}.
+
+    Não se deve usar um único rótulo inteiro (0, 1, 2), pois isso imporia uma ordem e distâncias inexistentes entre as classes (como se ``zebra'' fosse ``maior'' que ``cachorro''), além de não corresponder ao formato da saída da rede.
+
+    \item \textbf{Considere um algoritmo genético aplicado à resolução do problema do jogo dos oito (atividade prática 1).}
+    \begin{itemize}
+        \item[a.] Defina uma forma adequada de representar cada indivíduo/cromossomo no contexto desse problema.
+        \item[b.] Proponha uma função de avaliação (fitness) que atribua maior valor aos indivíduos mais próximos da solução.
+        \item[c.] Indique uma abordagem de mutação apropriada para esse tipo de representação e justifique sua escolha. Para facilitar o desenvolvimento, considere que o pior caso leva 30 passos para alcançar a solução
+    \end{itemize}
+
+    \item \textbf{Dado o seguinte código fonte de um agente, responda as perguntas abaixo}
+
+    \begin{verbatim}
+1. mesmaPosicao(C, Q) :- pos(C, X, Y) & pos(Q, X, Y).
+2. estouNaMesmaPosicao(C) :- mesmaPosicao(C, r).
+3. +!buscarComida(C, Qt): not carregando(Algo) & mesmaPosicao(C, ag) <-
+pegar(C, Qt).
+4. +!buscarComida(C, Qt): true <-
+     ?pos(C, X, Y);
+     !irAte(X,Y);
+     pegar(C);
+     carregando(C);
+    \end{verbatim}
+
+    \begin{itemize}
+        \item[a.] Apresente um exemplo de estado mental do agente para que o plano da linha 3 torne-se uma intenção.
+        \item[b.] Quais ações do plano da linha 4 modificam diretamente o estado mental do agente?
+    \end{itemize}
+
+    \textbf{Entendendo o código (Jason/AgentSpeak):}
+
+    \begin{table}[H]
+        \centering
+        \small
+        \begin{tabular}{c|p{5cm}|p{9.5cm}}
+        \hline
+        Linha & O que é & Significado \\
+        \hline
+        1 & \termo{Regra} (crença derivada) & \texttt{C} e \texttt{Q} estão na mesma posição se ambos possuem o mesmo \texttt{pos(\_, X, Y)}. \\
+        \hline
+        2 & \termo{Regra} & \texttt{C} está na mesma posição que \texttt{r}. Não é usada pelos planos (distração). \\
+        \hline
+        3 & \termo{Plano} para o objetivo \texttt{!buscarComida(C, Qt)} & Contexto: o agente não carrega nada e a comida \texttt{C} está na mesma posição do agente (\texttt{ag}). Corpo: pega a comida. \\
+        \hline
+        4 & \termo{Plano} para o mesmo objetivo & Contexto \texttt{true} (sempre aplicável). Corpo: consulta onde está a comida, vai até lá, pega e ``carrega''. \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    Um plano tem o formato \texttt{evento : contexto <- corpo.} e se torna uma \termo{intenção} quando:
+    \begin{enumerate}[label=\arabic*.]
+        \item o \termo{evento} ocorre (aqui, o agente passa a ter o objetivo \texttt{!buscarComida(...)});
+        \item o \termo{contexto} é verdadeiro de acordo com as crenças atuais (o plano é \emph{aplicável});
+        \item ele é o plano selecionado entre os aplicáveis. No Jason, por padrão, é escolhido o primeiro na ordem do código, então o plano da linha 3 tem prioridade sobre o da linha 4.
+    \end{enumerate}
+
+    \textbf{R (a):} Um exemplo de estado mental (crenças + objetivo) em que o plano da linha 3 se torna intenção:
+
+\begin{verbatim}
+    // Crenças
+    pos(maca, 2, 5).
+    pos(ag, 2, 5).        // o agente está na mesma posição da maçã
+    // (nenhuma crença carregando(_))
+
+    // Objetivo
+    !buscarComida(maca, 3).
+\end{verbatim}
+
+    Justificativa:
+    \begin{itemize}
+        \item O objetivo gera o evento \texttt{+!buscarComida(maca, 3)}, que unifica com o gatilho do plano (\texttt{C = maca}, \texttt{Qt = 3}).
+        \item O teste \texttt{not carregando(Algo)} é verdadeiro, pois na base de crenças não existe nenhuma crença do tipo \texttt{carregando(\_)}.
+        \item \texttt{mesmaPosicao(maca, ag)} é verdadeiro pela regra da linha 1, já que ambos estão na posição $(2, 5)$.
+        \item Assim, o plano da linha 3 é aplicável e, por estar antes do plano da linha 4, é selecionado e se torna uma intenção.
+    \end{itemize}
+
+    Observação: \texttt{buscarComida} é um \termo{objetivo} (\emph{goal}) que serve de \emph{gatilho} para o plano, e não algo que o plano adiciona.
+
+    \textbf{R (b):} Analisando cada linha do corpo do plano 4, verificando se ela afeta crenças, objetivos ou apenas o ambiente:
+
+    \begin{table}[H]
+        \centering
+        \small
+        \begin{tabular}{p{3cm}|p{3cm}|p{9cm}}
+        \hline
+        Linha do corpo & Tipo & Modifica diretamente o estado mental? \\
+        \hline
+        \texttt{?pos(C, X, Y)} & Objetivo de teste & \textbf{Não.} Apenas consulta a base de crenças e liga as variáveis \texttt{X} e \texttt{Y}. \\
+        \hline
+        \texttt{!irAte(X, Y)} & Subobjetivo & \textbf{Sim.} Cria um novo objetivo, gera o evento \texttt{+!irAte(X,Y)} e empilha uma nova sub-intenção. \\
+        \hline
+        \texttt{pegar(C)} & Ação no ambiente & \textbf{Não.} Altera o ambiente; as crenças só mudam \emph{indiretamente}, quando o agente perceber o efeito. \\
+        \hline
+        \texttt{carregando(C)} & Ação no ambiente & \textbf{Não.} Por estar escrito \emph{sem} \texttt{+}, é interpretado como uma ação externa, e não como adição de crença. \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    Portanto, apenas \texttt{!irAte(X, Y)} modifica diretamente o estado mental do agente, ao adicionar um novo objetivo. As demais apenas consultam crenças (\texttt{?pos}) ou agem sobre o ambiente (\texttt{pegar}, \texttt{carregando}). Caso a intenção fosse registrar que o agente está carregando a comida, deveria ser escrito \texttt{+carregando(C)}, que adicionaria a crença diretamente.
+
+    Observações adicionais:
+    \begin{itemize}
+        \item O plano da linha 4 termina com \texttt{;} em vez de \texttt{.}, o que é um erro de sintaxe no Jason.
+        \item O plano 3 usa \texttt{pegar(C, Qt)} e o plano 4 usa \texttt{pegar(C)}: são ações diferentes, pois têm aridades (número de argumentos) diferentes.
+    \end{itemize}
+
+    \item \textbf{Considerando-se o seguinte sistema difuso para frenagem automática de automóveis:}
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}{0.32\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{images/image2}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.32\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{images/image5}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.32\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{images/image1}
+        \end{subfigure}
+    \end{figure}
+
+    Regras de Inferência:
+
+    \begin{verbatim}
+    Se Velocidade= Normal OU
+      Distância  = Segura ENTÃO
+      Frenagem= Suave
+
+    Se Velocidade= Rápida E
+          Distância  = Pouca ENTÃO
+          Frenagem= Abrupta
+    \end{verbatim}
+
+    \begin{itemize}
+        \item[a.] A variável Velocidade não está bem especificada, proponha novos conjuntos que sejam compatíveis com a representação de conhecimento difusa.
+        \item[b.] Simule (graficamente) a execução do sistema difuso para 65km/h de velocidade e distância de 5m (utilizando a variável definida na letra a) . Apresente o resultado gráfico de cada etapa e, ao final, uma estimativa do valor de saída (juntamente com o gráfico que origina o valor estimado e uma breve justificativa).
+    \end{itemize}
+
+    \textbf{R (a):} No gráfico original da velocidade, nos intervalos entre 30 e 40 km/h e entre 60 e $\approx$75 km/h o grau de pertinência é nulo em todos os conjuntos. Ou seja, a variável não cobre todo o universo de discurso (falta de \termo{completude}): uma velocidade nesses intervalos não pertence a nenhum conjunto e, consequentemente, nenhuma regra é ativada. Além disso, os conjuntos não se sobrepõem, o que elimina a transição gradual entre os termos linguísticos, característica essencial da lógica difusa (um valor deveria poder ser, por exemplo, ``um pouco normal e um pouco rápido'').
+
+    Para que a variável seja compatível com a representação de conhecimento difusa, os conjuntos devem:
+    \begin{itemize}
+        \item \termo{cobrir todo o universo de discurso}: todo valor entre 0 e 100 km/h tem pertinência maior que zero em pelo menos um conjunto;
+        \item \termo{sobrepor-se} aos conjuntos vizinhos, de modo que a transição entre termos seja gradual;
+        \item idealmente, formar uma \termo{partição} em que a soma das pertinências seja 1 em todo ponto.
+    \end{itemize}
+
+    Proposta de novos conjuntos:
+    \begin{itemize}
+        \item \termo{Lenta}: Trapezoidal(0, 0, 20, 50);
+        \item \termo{Normal}: Triangular(20, 50, 80);
+        \item \termo{Rápida}: Trapezoidal(50, 80, 100, 100).
+    \end{itemize}
+
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=0.85\linewidth, height=6cm,
+                xmin=0, xmax=100, ymin=0, ymax=1.1,
+                xlabel={Velocidade (km/h)}, ylabel={Pertinência},
+                xtick={0,10,...,100}, ytick={0,0.5,1},
+                grid=major, grid style={gray!25},
+                legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none},
+                every axis plot/.append style={very thick}
+            ]
+                \addplot[blue!70!black] coordinates {(0,1) (20,1) (50,0) (100,0)};
+                \addlegendentry{Lenta}
+                \addplot[orange!90!black] coordinates {(0,0) (20,0) (50,1) (80,0) (100,0)};
+                \addlegendentry{Normal}
+                \addplot[green!50!black] coordinates {(0,0) (50,0) (80,1) (100,1)};
+                \addlegendentry{Rápida}
+                \addplot[gray, dashed, thin, forget plot] coordinates {(0,0.5) (100,0.5)};
+            \end{axis}
+        \end{tikzpicture}
+        \caption{Nova definição dos conjuntos difusos da variável Velocidade.}
+    \end{figure}
+
+    Com essa definição, todo valor de velocidade pertence a pelo menos um conjunto, conjuntos vizinhos se cruzam em pertinência 0{,}5 (em 35 km/h entre Lenta e Normal e em 65 km/h entre Normal e Rápida) e a soma das pertinências é sempre 1. Por exemplo, para 65 km/h temos $\mu_{Normal}(65) = 0{,}5$ e $\mu_{R\acute{a}pida}(65) = 0{,}5$, o que permite que ambas as regras sejam ativadas na simulação da letra (b).
+
+    \textbf{R (b):} A simulação segue as etapas do método de Mamdani: (1) fuzzificação das entradas, (2) avaliação das regras, (3) implicação, (4) agregação e (5) defuzzificação. As entradas são $v = 65$ km/h e $d = 5$ m.
+
+    \textbf{Etapa 1 -- Fuzzificação.} Calcula-se o grau de pertinência de cada entrada em cada conjunto.
+
+    \emph{Velocidade} (conjuntos definidos na letra a): em 65 km/h, a Normal está na rampa de descida de 50 a 80 e a Rápida na rampa de subida de 50 a 80:
+    \[
+        \mu_{Normal}(65) = \frac{80-65}{80-50} = 0{,}5
+        \qquad
+        \mu_{R\acute{a}pida}(65) = \frac{65-50}{80-50} = 0{,}5
+        \qquad
+        \mu_{Lenta}(65) = 0
+    \]
+
+    \emph{Distância}: pelo gráfico, Pouca é uma trapezoidal $(0, 0, 2, 10)$ (vale 1 até 2 m e cai até 0 em 10 m), e Segura é uma trapezoidal $(5, 15, \infty, \infty)$ (começa a subir em 5 m):
+    \[
+        \mu_{Pouca}(5) = \frac{10-5}{10-2} = 0{,}625
+        \qquad
+        \mu_{Segura}(5) = 0
+    \]
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=0, xmax=100, ymin=0, ymax=1.1,
+                    xlabel={Velocidade (km/h)}, ylabel={Pertinência},
+                    xtick={0,20,...,100}, ytick={0,0.5,1},
+                    grid=major, grid style={gray!25},
+                    legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none, font=\scriptsize},
+                    every axis plot/.append style={thick}
+                ]
+                    \addplot[blue!70!black] coordinates {(0,1) (20,1) (50,0) (100,0)};
+                    \addlegendentry{Lenta}
+                    \addplot[orange!90!black] coordinates {(0,0) (20,0) (50,1) (80,0) (100,0)};
+                    \addlegendentry{Normal}
+                    \addplot[green!50!black] coordinates {(0,0) (50,0) (80,1) (100,1)};
+                    \addlegendentry{Rápida}
+                    \addplot[red, dashed, forget plot] coordinates {(65,0) (65,1.1)};
+                    \addplot[red, dotted, forget plot] coordinates {(0,0.5) (65,0.5)};
+                    \addplot[red, only marks, mark=*, forget plot] coordinates {(65,0.5)};
+                    \node[red, font=\scriptsize, anchor=south west] at (axis cs:65,0.52) {0,5};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{$\mu_{Normal}(65) = \mu_{R\acute{a}pida}(65) = 0{,}5$}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=0, xmax=30, ymin=0, ymax=1.1,
+                    xlabel={Distância (m)}, ylabel={Pertinência},
+                    xtick={0,5,...,30}, ytick={0,0.5,1},
+                    grid=major, grid style={gray!25},
+                    legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize},
+                    every axis plot/.append style={thick}
+                ]
+                    \addplot[blue!70!black] coordinates {(0,1) (2,1) (10,0) (30,0)};
+                    \addlegendentry{Pouca}
+                    \addplot[orange!90!black] coordinates {(0,0) (5,0) (15,1) (30,1)};
+                    \addlegendentry{Segura}
+                    \addplot[red, dashed, forget plot] coordinates {(5,0) (5,1.1)};
+                    \addplot[red, dotted, forget plot] coordinates {(0,0.625) (5,0.625)};
+                    \addplot[red, only marks, mark=*, forget plot] coordinates {(5,0.625) (5,0)};
+                    \node[red, font=\scriptsize, anchor=south west] at (axis cs:5,0.64) {0,625};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{$\mu_{Pouca}(5) = 0{,}625$ e $\mu_{Segura}(5) = 0$}
+        \end{subfigure}
+        \caption{Etapa 1: fuzzificação das entradas $v = 65$ km/h e $d = 5$ m.}
+    \end{figure}
+
+    \textbf{Etapa 2 -- Avaliação das regras.} O conectivo \texttt{OU} é avaliado pelo operador $\max$ e o conectivo \texttt{E} pelo operador $\min$:
+    \begin{align*}
+        \text{Regra 1: } \alpha_1 &= \max(\mu_{Normal}(65),\ \mu_{Segura}(5)) = \max(0{,}5;\ 0) = 0{,}5 \\
+        \text{Regra 2: } \alpha_2 &= \min(\mu_{R\acute{a}pida}(65),\ \mu_{Pouca}(5)) = \min(0{,}5;\ 0{,}625) = 0{,}5
+    \end{align*}
+
+    \textbf{Etapa 3 -- Implicação.} O grau de ativação de cada regra \emph{corta} (operador $\min$) o conjunto de saída correspondente na altura $\alpha$. Ou seja, o conjunto Suave é limitado a 0{,}5 e o conjunto Abrupta também é limitado a 0{,}5. Note que \textbf{não} se busca um valor de frenagem para cada regra: o resultado de cada regra é uma \emph{área} (conjunto difuso), e não um número.
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=0, xmax=100, ymin=0, ymax=1.1,
+                    xlabel={Frenagem}, ylabel={Pertinência},
+                    xtick={0,20,...,100}, ytick={0,0.5,1},
+                    grid=major, grid style={gray!25},
+                    declare function={zf(\x) = (\x<30) ? 1-2*(\x/60)^2 : ((\x<60) ? 2*((\x-60)/60)^2 : 0);
+                                      zc(\x) = min(zf(\x), 0.5);}
+                ]
+                    \addplot[orange!90!black, dashed, domain=0:100, samples=201] {zf(x)};
+                    \addplot[orange!90!black, thick, fill=orange, fill opacity=0.35, domain=0:100, samples=201] {zc(x)} \closedcycle;
+                    \addplot[red, dotted] coordinates {(0,0.5) (100,0.5)};
+                    \node[font=\scriptsize, anchor=south west] at (axis cs:30,0.8) {Suave};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{Regra 1: Suave cortado em $\alpha_1 = 0{,}5$}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=0, xmax=100, ymin=0, ymax=1.1,
+                    xlabel={Frenagem}, ylabel={Pertinência},
+                    xtick={0,20,...,100}, ytick={0,0.5,1},
+                    grid=major, grid style={gray!25},
+                    declare function={ab(\x) = min(max((\x-50)/50, 0), 1);
+                                      abc(\x) = min(ab(\x), 0.5);}
+                ]
+                    \addplot[blue!70!black, dashed, domain=0:100, samples=201] {ab(x)};
+                    \addplot[blue!70!black, thick, fill=blue, fill opacity=0.3, domain=0:100, samples=201] {abc(x)} \closedcycle;
+                    \addplot[red, dotted] coordinates {(0,0.5) (100,0.5)};
+                    \node[font=\scriptsize, anchor=south east] at (axis cs:85,0.8) {Abrupta};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{Regra 2: Abrupta cortado em $\alpha_2 = 0{,}5$}
+        \end{subfigure}
+        \caption{Etapa 3: implicação. A linha tracejada é o conjunto original e a área preenchida é o conjunto cortado.}
+    \end{figure}
+
+    \textbf{Etapa 4 -- Agregação.} As áreas resultantes de todas as regras são unidas em um único conjunto difuso de saída, usando o operador $\max$ ponto a ponto:
+    \[
+        \mu_{sa\acute{\imath}da}(y) = \max\big(\min(\mu_{Suave}(y),\ 0{,}5),\ \min(\mu_{Abrupta}(y),\ 0{,}5)\big)
+    \]
+
+    \textbf{Etapa 5 -- Defuzzificação.} Para obter um único valor de frenagem, calcula-se o \termo{centroide} (centro de gravidade) da área agregada:
+    \[
+        y^* = \frac{\int y \cdot \mu_{sa\acute{\imath}da}(y)\, dy}{\int \mu_{sa\acute{\imath}da}(y)\, dy}
+    \]
+
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=0.85\linewidth, height=6cm,
+                xmin=0, xmax=100, ymin=0, ymax=1.1,
+                xlabel={Frenagem}, ylabel={Pertinência},
+                xtick={0,10,...,100}, ytick={0,0.5,1},
+                grid=major, grid style={gray!25},
+                legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none},
+                declare function={zf(\x) = (\x<30) ? 1-2*(\x/60)^2 : ((\x<60) ? 2*((\x-60)/60)^2 : 0);
+                                  ab(\x) = min(max((\x-50)/50, 0), 1);
+                                  agg(\x) = max(min(zf(\x), 0.5), min(ab(\x), 0.5));}
+            ]
+                \addplot[orange!90!black, dashed, domain=0:100, samples=201] {zf(x)};
+                \addlegendentry{Suave (original)}
+                \addplot[blue!70!black, dashed, domain=0:100, samples=201] {ab(x)};
+                \addlegendentry{Abrupta (original)}
+                \addplot[black, thick, fill=gray, fill opacity=0.35, domain=0:100, samples=401] {agg(x)} \closedcycle;
+                \addlegendentry{Área agregada}
+                \addplot[red, very thick, forget plot] coordinates {(49.6,0) (49.6,1.05)};
+                \node[red, anchor=south west, font=\small] at (axis cs:50,0.9) {$y^* \approx 50$};
+            \end{axis}
+        \end{tikzpicture}
+        \caption{Etapas 4 e 5: área agregada (cinza) e centroide (linha vermelha).}
+    \end{figure}
+
+    \textbf{Resultado:} a frenagem estimada é $y^* \approx 50$ (o cálculo numérico do centroide resulta em $\approx 49{,}6$).
+
+    \emph{Justificativa:} as duas regras foram ativadas com o mesmo grau ($\alpha_1 = \alpha_2 = 0{,}5$), então a área agregada é formada por duas partes de altura 0{,}5: à esquerda, o conjunto Suave cortado (platô de 0 a 30, decaindo até 60); à direita, o conjunto Abrupta cortado (rampa de 50 a 75 e platô até 100). Essas duas partes têm áreas aproximadamente iguais e estão distribuídas de forma quase simétrica em torno do centro do universo, de modo que o centro de gravidade fica próximo de 50. Intuitivamente, o veículo está ``meio normal, meio rápido'' e a uma distância pouca, então o sistema recomenda uma frenagem intermediária, nem suave nem abrupta.
+
+
+
+
+\end{enumerate}
+
+\end{document}
