@@ -1,0 +1,457 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{algorithm2e}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+\usepackage{emoji}
+
+\setlength{\emergencystretch}{3em}
+\newcommand{\termo}[1]{\textbf{#1}}
+
+\begin{document}
+
+\title{Prova 2 - 2026.1 - INE5430}
+\author{Leonardo Marques}
+\date{\today}
+
+\maketitle
+
+\begin{enumerate}
+    \item \textbf{Considere um modelo, desenvolvido por meio de aprendizagem de máquina, para previsão da inadimplência de clientes (assim como na AP2). Esse modelo alcançou 92\% de acurácia e apresenta a seguinte matriz de confusão:}
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|c|c}
+        \hline
+         & Previsto: Adimplente & Previsto: Inadimplente \\
+        \hline
+        Real: Adimplente & 910 & 10 \\
+        \hline
+        Real: Inadimplente & 70 & 10 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \textbf{A respeito do desempenho desse modelo, avalie o valor de 92\% de acurácia, ele é confiável? Você recomenda utilizar esse modelo em produção? Explique.}
+
+    \textbf{R:} Não. Os 92\% de acurácia são enganosos porque a base é desbalanceada: 920 adimplentes e 80 inadimplentes. Um modelo trivial que sempre prevê "adimplente" teria exatamente os mesmos 92\% (920/1000), então o modelo não aprendeu a identificar a classe de interesse. Para a classe inadimplente, o recall é 10/80 = 12,5\% (o modelo deixa passar 70 dos 80 inadimplentes), a precisão é 10/20 = 50\% e o F1 $\approx 0{,}2$. Como o falso negativo é o erro mais caro (conceder crédito a quem não paga), não é recomendado usar o modelo em produção. Para melhorá-lo: balancear os dados (undersampling, oversampling ou SMOTE) ou usar pesos por classe, ajustar o limiar de decisão e avaliar e selecionar o modelo por recall, F1 ou AUC em vez da acurácia.
+
+    \item \textbf{No treinamento de uma MLP por gradiente descendente, a cada época os pesos são atualizados na direção que reduz o erro (loss), segundo $w \leftarrow w - \eta \cdot \frac{\partial L}{\partial w}$. O gráfico abaixo mostra a perda (\emph{loss}) de treino ao longo das épocas.}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.75\linewidth]{images/image1.png}
+    \end{figure}
+
+    \textbf{Acerca desse treinamento, responda brevemente as seguintes questões:}
+    \begin{itemize}
+        \item[a.] A perda estaciona num patamar alto e não melhora mais. Em termos do gradiente descendente, o que acontece com o gradiente e com os passos de atualização nessa região?
+        \item[b.] Cite \textbf{duas causas} possíveis para essa estagnação: \textbf{uma ligada à superfície de erro} e \textbf{outra ligada à configuração do treinamento}.
+        \item[c.] Proponha um conserto que aproveite o que a rede já aprendeu. Explique o funcionamento.
+    \end{itemize}
+
+    \textbf{Contexto:} o gradiente $\frac{\partial L}{\partial w}$ diz \emph{para onde} e \emph{quão inclinada} está a superfície de erro em torno dos pesos atuais. A regra $w \leftarrow w - \eta \cdot \frac{\partial L}{\partial w}$ dá um passo ``morro abaixo'', e o tamanho desse passo é a taxa de aprendizagem $\eta$ vezes a inclinação. Pelo gráfico, a perda cai rápido até a época $\approx 30$ e depois fica parada em $\approx 0{,}83$ (com uma pequena oscilação) até a época 100. Uma perda de \emph{treino} alta significa que a rede não consegue nem ajustar os dados que já viu (\emph{underfitting}).
+
+    \textbf{R (a):} Nessa região a superfície de erro fica quase ``plana'' em torno dos pesos atuais, então o gradiente fica \termo{próximo de zero}. Como o passo é $\eta \cdot \frac{\partial L}{\partial w}$, os \termo{passos de atualização ficam minúsculos}: os pesos praticamente não mudam de uma época para a outra, e por isso a perda também não muda. A pequena oscilação que aparece no gráfico vem do ruído dos mini-lotes (cada lote dá um gradiente um pouco diferente), e não de um progresso real.
+
+    \textbf{R (b):}
+    \begin{itemize}
+        \item \termo{Causa ligada à superfície de erro:} o treino caiu em um \termo{mínimo local} (um ``vale'' que não é o mais fundo), em um \termo{platô} (região larga e plana) ou em um \termo{ponto de sela}. Nos três casos o gradiente é $\approx 0$ e o gradiente descendente não tem ``inclinação'' para seguir, mesmo que exista uma região com erro menor em outro lugar.
+        \item \termo{Causa ligada à configuração do treinamento:} \termo{taxa de aprendizagem inadequada}. Se $\eta$ é pequena demais, os passos ficam tão curtos que a rede ``anda'' muito devagar e parece parada; se é grande demais, os passos pulam de um lado para o outro do vale sem descer até o fundo. Outras configurações que causam o mesmo efeito: rede pequena demais (poucos neurônios ou camadas para representar o problema) ou ativações que saturam (sigmoide/tanh), que zeram o gradiente (\emph{vanishing gradient}).
+    \end{itemize}
+
+    \textbf{R (c):} Em vez de recomeçar do zero, \termo{continuar o treino a partir dos pesos atuais} (que já reduziram a perda de $\approx 2{,}4$ para $\approx 0{,}83$), trocando o otimizador para \termo{gradiente descendente com momentum} (ou Adam) e, se necessário, aumentando temporariamente a taxa de aprendizagem.
+
+    Funcionamento do momentum: a atualização passa a ter uma ``velocidade'' $v$ que acumula os gradientes das últimas iterações:
+    \[
+        v \leftarrow \beta \cdot v - \eta \cdot \frac{\partial L}{\partial w}
+        \qquad\qquad
+        w \leftarrow w + v
+        \qquad (\beta \approx 0{,}9)
+    \]
+    Imagine uma bola descendo um morro: mesmo quando chega a um trecho plano (gradiente $\approx 0$), ela continua andando por inércia, porque $v$ ainda guarda a velocidade que tinha antes. Assim a rede consegue atravessar platôs e sair de mínimos locais rasos. Como partimos dos pesos já treinados, tudo o que a rede aprendeu nas primeiras 30 épocas é aproveitado. Uma alternativa na mesma linha é o \termo{reinício da taxa de aprendizagem} (\emph{warm restart}): aumentar $\eta$ por algumas épocas para dar passos maiores e ``pular'' para fora do vale, e depois reduzi-la de novo para refinar.
+
+    \item \textbf{No problema da mochila (0/1), dispõe-se de uma mochila com capacidade máxima de peso $W$ e de $N$ itens, cada um com um peso e um grau de importância (ou valor). Deve-se escolher um subconjunto de itens que maximize a importância total sem ultrapassar a capacidade $W$. Cada item só pode ser colocado inteiro na mochila ou ficar de fora (0 ou 1) --- não é possível fracioná-lo. Considere o limite de $W = 10$ e os seguintes itens:}
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c|c|c|c|c|c}
+        \hline
+        Item & A & B & C & D & E \\
+        \hline
+        Peso & 5 & 4 & 6 & 3 & 2 \\
+        \hline
+        Importância & 10 & 7 & 9 & 4 & 3 \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    \textbf{Modele esse problema com um algoritmo genético apresentando (justifique suas decisões):}
+    \begin{itemize}
+        \item[a.] A representação de um indivíduo/cromossomo para o problema.
+        \item[b.] A função de fitness, \textbf{incluindo como tratar soluções que ultrapassam a capacidade $W$}.
+        \item[c.] Um operador de \textbf{mutação} adequado a essa representação e como ele funciona.
+    \end{itemize}
+
+    \textbf{Contexto:} um algoritmo genético mantém uma \emph{população} de soluções candidatas (indivíduos). A cada geração, os melhores (maior \emph{fitness}) têm mais chance de serem selecionados e combinados (\emph{crossover}), e os filhos sofrem pequenas alterações aleatórias (\emph{mutação}). Para modelar um problema, é preciso decidir: como uma solução vira um cromossomo, como medir quão boa ela é e como alterá-la.
+
+    \textbf{R (a):} Um \termo{vetor binário de 5 genes}, um para cada item, na ordem $[A, B, C, D, E]$. O gene vale 1 se o item vai na mochila e 0 se fica de fora. Exemplos:
+    \begin{itemize}
+        \item $[1,1,0,0,0]$ = leva A e B: peso $5+4 = 9$, importância $10+7 = 17$ (válido);
+        \item $[1,0,1,0,0]$ = leva A e C: peso $5+6 = 11 > 10$ (inválido).
+    \end{itemize}
+    Justificativa: o problema é exatamente ``para cada item, pegar ou não pegar'' (0/1), então a codificação binária representa \emph{todas} as soluções possíveis ($2^5 = 32$) e nada além delas. Além disso, os operadores clássicos (crossover de um ponto, mutação por inversão de bit) funcionam diretamente sobre ela e sempre geram outro vetor binário.
+
+    \textbf{R (b):} A fitness é a importância total dos itens escolhidos. Para soluções que ultrapassam $W$, aplica-se uma \termo{penalidade} proporcional ao excesso de peso:
+    \[
+        P(x) = \sum_i x_i \cdot peso_i
+        \qquad
+        V(x) = \sum_i x_i \cdot import\hat{a}ncia_i
+    \]
+    \[
+        fitness(x) =
+        \begin{cases}
+            V(x) & \text{se } P(x) \le W \\
+            \max\big(0,\ V(x) - k \cdot (P(x) - W)\big) & \text{se } P(x) > W
+        \end{cases}
+        \qquad \text{com } k = 5
+    \]
+
+    Por que penalizar em vez de simplesmente zerar? Se toda solução inválida valesse 0, o algoritmo não saberia diferenciar uma solução que passou 1 kg da capacidade de outra que passou 10 kg, e perderia a informação de que a primeira está ``quase certa''. Com a penalidade proporcional, quanto mais longe do limite, pior a nota, e a população é empurrada de volta para a região válida. O $k$ precisa ser grande o suficiente para que nenhuma solução inválida supere a melhor válida. Com $k=5$:
+    \begin{itemize}
+        \item $[1,1,0,0,0]$ (A+B): peso 9, válido, fitness $= 17$;
+        \item $[1,0,0,1,1]$ (A+D+E): peso 10, válido, fitness $= 10+4+3 = 17$;
+        \item $[1,1,0,0,1]$ (A+B+E): peso 11, excesso 1, fitness $= 20 - 5 = 15 < 17$;
+        \item $[1,0,1,0,0]$ (A+C): peso 11, excesso 1, fitness $= 19 - 5 = 14$.
+    \end{itemize}
+    (A melhor importância possível é 17, obtida por A+B ou por A+D+E.)
+
+    Uma alternativa é o \termo{reparo}: se a solução estoura $W$, retiram-se itens (por exemplo, o de pior razão importância/peso) até ela caber, e só então calcula-se $V(x)$.
+
+    \textbf{R (c):} \termo{Mutação por inversão de bit} (\emph{bit-flip}): para cada gene, sorteia-se um número; com uma probabilidade pequena $p_m$ (por exemplo, $p_m = 1/N = 0{,}2$), o bit é invertido ($0 \to 1$ ou $1 \to 0$). Exemplo, mutando o 4º gene:
+    \[
+        [1,1,0,\mathbf{0},0] \ \longrightarrow\ [1,1,0,\mathbf{1},0]
+    \]
+    Isso equivale a ``colocar o item D na mochila'' (peso passa de 9 para 12, e a solução passa a ser penalizada). Inverter um bit para 0 equivale a tirar um item.
+
+    Justificativa: é a mutação natural da codificação binária, pois sempre gera outro cromossomo válido do ponto de vista da representação (continua sendo um vetor de 0s e 1s) e corresponde a uma mudança pequena e com significado (pôr ou tirar um item). Ela mantém a diversidade da população e permite reintroduzir itens que o crossover sozinho nunca recuperaria (por exemplo, se todos os indivíduos tiverem 0 na posição de D). Se a mutação gerar uma solução que estoura $W$, a fitness da letra (b) cuida disso.
+
+    \item \textbf{Dado o seguinte código fonte de um agente, responda as perguntas abaixo.}
+
+    \begin{verbatim}
+1. mesmaPosicao(C, Q) :- pos(C, X, Y) & pos(Q, X, Y).
+2. estouNaMesmaPosicao(C) :- mesmaPosicao(C, r).
+3. +!buscarComida(G): not carregando(Algo) & comidaDesejada(H, C) <-
+       !irAté(G);
+       !buscarComida(G).
+4. +!buscarComida(G): true <-
+5.     ?carregando(Algo);
+       !guardar(Algo);
+       !buscarComida(G).
+    \end{verbatim}
+
+    \begin{itemize}
+        \item[a.] Apresente um exemplo de estado mental do agente para que o plano da linha 3 torne-se uma intenção.
+        \item[b.] Dado o seguinte estado mental do agente, qual o resultado da execução da linha 5? Ocorre alguma mudança no estado mental do agente? Explique brevemente.
+    \end{itemize}
+
+    \begin{verbatim}
+    Intenção: buscarComida(estante)
+    Crenças:
+    comidaDesejada(humano1, paçoca, pipoca)
+    carregando(copo, prato)
+    \end{verbatim}
+
+    \textbf{Entendendo o código (Jason/AgentSpeak):}
+
+    \begin{table}[H]
+        \centering
+        \small
+        \begin{tabular}{c|p{4.5cm}|p{9.5cm}}
+        \hline
+        Linha & O que é & Significado \\
+        \hline
+        1 & \termo{Regra} & \texttt{C} e \texttt{Q} estão na mesma posição se têm o mesmo \texttt{pos(\_, X, Y)}. Não é usada pelos planos. \\
+        \hline
+        2 & \termo{Regra} & \texttt{C} está na mesma posição que \texttt{r}. Também não é usada pelos planos (distração). \\
+        \hline
+        3 & \termo{Plano} para \texttt{!buscarComida(G)} & Contexto: o agente \emph{não} está carregando nada \textbf{e} existe uma crença \texttt{comidaDesejada(H, C)} (alguém \texttt{H} deseja a comida \texttt{C}). Corpo: vai até \texttt{G} e busca a comida de novo (recursão). \\
+        \hline
+        4 & \termo{Plano} para o mesmo objetivo & Contexto \texttt{true} (sempre aplicável). Corpo: descobre o que está carregando, guarda e busca a comida de novo. \\
+        \hline
+        \end{tabular}
+    \end{table}
+
+    Dois conceitos são essenciais aqui:
+    \begin{itemize}
+        \item Um plano (\texttt{evento : contexto <- corpo.}) vira \termo{intenção} quando o evento ocorre, o contexto é verdadeiro pelas crenças atuais e ele é o escolhido entre os aplicáveis (no Jason, o primeiro na ordem do código; por isso o plano 3 tem prioridade sobre o 4).
+        \item No Jason, um predicado é identificado pelo \termo{nome e pela aridade} (número de argumentos). \texttt{carregando(Algo)} tem aridade 1, então \textbf{não} unifica com a crença \texttt{carregando(copo, prato)}, que tem aridade 2. Da mesma forma, \texttt{comidaDesejada(H, C)} (aridade 2) não unifica com \texttt{comidaDesejada(humano1, paçoca, pipoca)} (aridade 3). Essa é a ``pegadinha'' da questão.
+    \end{itemize}
+
+    \textbf{R (a):} Um exemplo de estado mental em que o plano da linha 3 se torna intenção:
+
+\begin{verbatim}
+    // Crenças
+    comidaDesejada(humano1, pipoca).   // aridade 2
+    // (nenhuma crença carregando(_) com 1 argumento)
+
+    // Objetivo
+    !buscarComida(cozinha).
+\end{verbatim}
+
+    Justificativa:
+    \begin{itemize}
+        \item O objetivo gera o evento \texttt{+!buscarComida(cozinha)}, que unifica com o gatilho do plano (\texttt{G = cozinha}).
+        \item \texttt{not carregando(Algo)} é verdadeiro, pois não há nenhuma crença \texttt{carregando} com 1 argumento.
+        \item \texttt{comidaDesejada(H, C)} é verdadeiro, unificando \texttt{H = humano1} e \texttt{C = pipoca}.
+        \item O plano 3 é aplicável e, por vir antes do plano 4, é selecionado e vira intenção.
+    \end{itemize}
+
+    \textbf{R (b):} Primeiro é preciso descobrir qual plano está sendo executado para a intenção \texttt{buscarComida(estante)}:
+    \begin{itemize}
+        \item \textbf{Plano 3:} \texttt{not carregando(Algo)} é verdadeiro (não existe \texttt{carregando} com 1 argumento; a crença \texttt{carregando(copo, prato)} tem 2). Mas \texttt{comidaDesejada(H, C)} é \textbf{falso}, porque a única crença \texttt{comidaDesejada} tem 3 argumentos. Logo o plano 3 \textbf{não} é aplicável.
+        \item \textbf{Plano 4:} contexto \texttt{true}, então é ele que vira a intenção e a linha 5 é executada.
+    \end{itemize}
+
+    \textbf{Execução da linha 5:} \texttt{?carregando(Algo)} é um \termo{objetivo de teste}: ele consulta a base de crenças procurando algo que unifique com \texttt{carregando(Algo)}, para ligar a variável \texttt{Algo}. Como a única crença é \texttt{carregando(copo, prato)} (aridade 2), \textbf{nada unifica e o teste falha}. O Jason ainda tenta encontrar um plano para o evento \texttt{+?carregando(Algo)}, mas não há nenhum no código. Com isso:
+    \begin{itemize}
+        \item a linha 5 \textbf{falha}, e \texttt{!guardar(Algo)} e \texttt{!buscarComida(G)} \textbf{não são executados};
+        \item o plano 4 falha e, como consequência, a \termo{intenção} \texttt{buscarComida(estante)} falha. O Jason gera o evento de falha \texttt{-!buscarComida(estante)}; como não há plano para tratá-lo, a intenção é \textbf{descartada}.
+    \end{itemize}
+
+    \textbf{Muda o estado mental?} As \textbf{crenças não mudam}: um objetivo de teste apenas lê a base de crenças, nunca adiciona ou remove nada. O que muda é o conjunto de \textbf{intenções}: \texttt{buscarComida(estante)} é removida por ter falhado, e o agente deixa de perseguir esse objetivo. (Se a crença fosse \texttt{carregando(copo)}, o teste teria sucesso com \texttt{Algo = copo}, mas mesmo assim nenhuma crença seria alterada pela linha 5.)
+
+    \item \textbf{Um ar-condicionado ajusta sua Potência (\%) a partir da Temperatura (°C) e da Umidade (\%) do ambiente. Um sistema difuso para controlar esse ar-condicionado tem as seguintes variáveis linguísticas e regras:}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\linewidth]{images/image2.png}
+    \end{figure}
+
+    Regras de Inferência:
+
+    \begin{verbatim}
+    R1: SE Temperatura = quente E Umidade = alta
+        ENTÃO Potência = alta
+
+    R2: SE Temperatura = agradável OU Umidade = baixa
+        ENTÃO Potência = baixa
+    \end{verbatim}
+
+    \textbf{Simule graficamente a execução do sistema difuso acima para Temperatura = 27°C e Umidade = 65\%. Apresente o resultado gráfico de cada etapa e, ao final, uma estimativa do valor de saída (juntamente com o gráfico que origina o valor estimado e uma breve justificativa referente ao método de defuzificação escolhido).}
+
+    \textbf{Contexto:} a simulação segue as etapas do método de Mamdani: (1) \termo{fuzzificação} (transformar os números de entrada em graus de pertinência), (2) \termo{avaliação das regras} (combinar os graus com E/OU), (3) \termo{implicação} (cortar o conjunto de saída de cada regra), (4) \termo{agregação} (juntar as áreas de todas as regras) e (5) \termo{defuzzificação} (transformar a área final em um único número). Entradas: $T = 27$°C e $U = 65\%$.
+
+    Lendo os gráficos, os conjuntos são:
+    \begin{itemize}
+        \item Temperatura: \termo{agradável} = Triangular(18, 23, 28); \termo{quente} = Trapezoidal(24, 30, 40, 40).
+        \item Umidade: \termo{baixa} = Trapezoidal(0, 0, 30, 60); \termo{alta} = Trapezoidal(40, 70, 100, 100).
+        \item Potência: \termo{baixa} = Trapezoidal(0, 0, 20, 50); \termo{alta} = Trapezoidal(50, 80, 100, 100).
+    \end{itemize}
+
+    \textbf{Etapa 1 -- Fuzzificação.}
+
+    \emph{Temperatura} (27°C): a agradável está na descida de 23 a 28 e a quente na subida de 24 a 30:
+    \[
+        \mu_{agrad\acute{a}vel}(27) = \frac{28-27}{28-23} = \frac{1}{5} = 0{,}2
+        \qquad
+        \mu_{quente}(27) = \frac{27-24}{30-24} = \frac{3}{6} = 0{,}5
+    \]
+
+    \emph{Umidade} (65\%): a baixa já chegou a zero (termina em 60) e a alta está na subida de 40 a 70:
+    \[
+        \mu_{baixa}(65) = 0
+        \qquad
+        \mu_{alta}(65) = \frac{65-40}{70-40} = \frac{25}{30} \approx 0{,}83
+    \]
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=10, xmax=40, ymin=0, ymax=1.1,
+                    xlabel={Temperatura (°C)}, ylabel={Pertinência},
+                    xtick={10,15,...,40}, ytick={0,0.2,0.5,1},
+                    grid=major, grid style={gray!25},
+                    legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize},
+                    every axis plot/.append style={thick}
+                ]
+                    \addplot[blue!70!black] coordinates {(10,0) (18,0) (23,1) (28,0) (40,0)};
+                    \addlegendentry{agradável}
+                    \addplot[orange!90!black] coordinates {(10,0) (24,0) (30,1) (40,1)};
+                    \addlegendentry{quente}
+                    \addplot[red, dashed, forget plot] coordinates {(27,0) (27,1.1)};
+                    \addplot[red, dotted, forget plot] coordinates {(10,0.5) (27,0.5)};
+                    \addplot[red, dotted, forget plot] coordinates {(10,0.2) (27,0.2)};
+                    \addplot[red, only marks, mark=*, forget plot] coordinates {(27,0.5) (27,0.2)};
+                    \node[red, font=\scriptsize, anchor=south west] at (axis cs:27,0.52) {0,5};
+                    \node[red, font=\scriptsize, anchor=north west] at (axis cs:27,0.18) {0,2};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{$\mu_{agrad\acute{a}vel}(27) = 0{,}2$ e $\mu_{quente}(27) = 0{,}5$}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=0, xmax=100, ymin=0, ymax=1.1,
+                    xlabel={Umidade (\%)}, ylabel={Pertinência},
+                    xtick={0,20,...,100}, ytick={0,0.5,0.83,1},
+                    yticklabels={0,0.5,0.83,1},
+                    grid=major, grid style={gray!25},
+                    legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize},
+                    every axis plot/.append style={thick}
+                ]
+                    \addplot[blue!70!black] coordinates {(0,1) (30,1) (60,0) (100,0)};
+                    \addlegendentry{baixa}
+                    \addplot[orange!90!black] coordinates {(0,0) (40,0) (70,1) (100,1)};
+                    \addlegendentry{alta}
+                    \addplot[red, dashed, forget plot] coordinates {(65,0) (65,1.1)};
+                    \addplot[red, dotted, forget plot] coordinates {(0,0.8333) (65,0.8333)};
+                    \addplot[red, only marks, mark=*, forget plot] coordinates {(65,0.8333) (65,0)};
+                    \node[red, font=\scriptsize, anchor=north west] at (axis cs:66,0.8) {0,83};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{$\mu_{baixa}(65) = 0$ e $\mu_{alta}(65) \approx 0{,}83$}
+        \end{subfigure}
+        \caption{Etapa 1: fuzzificação das entradas $T = 27$°C e $U = 65\%$.}
+    \end{figure}
+
+    \textbf{Etapa 2 -- Avaliação das regras.} O conectivo \texttt{E} é avaliado pelo $\min$ (a regra só é tão verdadeira quanto sua condição mais fraca) e o \texttt{OU} pelo $\max$ (basta uma condição ser verdadeira):
+    \begin{align*}
+        \text{R1: } \alpha_1 &= \min(\mu_{quente}(27),\ \mu_{alta}(65)) = \min(0{,}5;\ 0{,}83) = 0{,}5 \\
+        \text{R2: } \alpha_2 &= \max(\mu_{agrad\acute{a}vel}(27),\ \mu_{baixa}(65)) = \max(0{,}2;\ 0) = 0{,}2
+    \end{align*}
+
+    \textbf{Etapa 3 -- Implicação.} O grau de cada regra \emph{corta} (operador $\min$) o conjunto de saída correspondente: Potência alta fica limitada a 0{,}5 e Potência baixa fica limitada a 0{,}2. O resultado de cada regra é uma \emph{área}, não um número.
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=0, xmax=100, ymin=0, ymax=1.1,
+                    xlabel={Potência (\%)}, ylabel={Pertinência},
+                    xtick={0,20,...,100}, ytick={0,0.5,1},
+                    grid=major, grid style={gray!25},
+                    declare function={al(\x) = min(max((\x-50)/30, 0), 1);
+                                      alc(\x) = min(al(\x), 0.5);}
+                ]
+                    \addplot[orange!90!black, dashed, domain=0:100, samples=201] {al(x)};
+                    \addplot[orange!90!black, thick, fill=orange, fill opacity=0.35, domain=0:100, samples=201] {alc(x)} \closedcycle;
+                    \addplot[red, dotted] coordinates {(0,0.5) (100,0.5)};
+                    \node[font=\scriptsize, anchor=south east] at (axis cs:78,0.8) {alta};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{R1: Potência alta cortada em $\alpha_1 = 0{,}5$}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}{0.49\textwidth}
+            \centering
+            \begin{tikzpicture}
+                \begin{axis}[
+                    width=0.95\linewidth, height=5cm,
+                    xmin=0, xmax=100, ymin=0, ymax=1.1,
+                    xlabel={Potência (\%)}, ylabel={Pertinência},
+                    xtick={0,20,...,100}, ytick={0,0.2,0.5,1},
+                    grid=major, grid style={gray!25},
+                    declare function={bx(\x) = min(max((50-\x)/30, 0), 1);
+                                      bxc(\x) = min(bx(\x), 0.2);}
+                ]
+                    \addplot[blue!70!black, dashed, domain=0:100, samples=201] {bx(x)};
+                    \addplot[blue!70!black, thick, fill=blue, fill opacity=0.3, domain=0:100, samples=201] {bxc(x)} \closedcycle;
+                    \addplot[red, dotted] coordinates {(0,0.2) (100,0.2)};
+                    \node[font=\scriptsize, anchor=south west] at (axis cs:22,0.8) {baixa};
+                \end{axis}
+            \end{tikzpicture}
+            \caption{R2: Potência baixa cortada em $\alpha_2 = 0{,}2$}
+        \end{subfigure}
+        \caption{Etapa 3: implicação. A linha tracejada é o conjunto original e a área preenchida é o conjunto cortado.}
+    \end{figure}
+
+    \textbf{Etapa 4 -- Agregação.} As áreas das duas regras são unidas em um único conjunto de saída, pegando o $\max$ ponto a ponto:
+    \[
+        \mu_{sa\acute{\imath}da}(y) = \max\big(\min(\mu_{baixa}(y),\ 0{,}2),\ \min(\mu_{alta}(y),\ 0{,}5)\big)
+    \]
+    O formato resultante é: altura 0{,}2 de 0 a 44 (onde a descida da baixa encontra 0{,}2: $\frac{50-y}{30} = 0{,}2 \Rightarrow y = 44$), descendo até 0 em 50; depois sobe pela alta de 50 até 65 (onde $\frac{y-50}{30} = 0{,}5 \Rightarrow y = 65$) e fica em 0{,}5 até 100.
+
+    \textbf{Etapa 5 -- Defuzzificação.} Escolhe-se o \termo{centroide} (centro de gravidade da área agregada):
+    \[
+        y^* = \frac{\int y \cdot \mu_{sa\acute{\imath}da}(y)\, dy}{\int \mu_{sa\acute{\imath}da}(y)\, dy}
+    \]
+    Como a área é formada por retângulos e triângulos, dá para calcular à mão somando (área $\times$ centro) de cada pedaço:
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{l|c|c|c}
+        \hline
+        Pedaço & Área & Centro & Área $\times$ centro \\
+        \hline
+        Retângulo baixa (0--44, altura 0{,}2) & $44 \cdot 0{,}2 = 8{,}8$ & 22 & 193{,}6 \\
+        Triângulo baixa (44--50) & $\frac{6 \cdot 0{,}2}{2} = 0{,}6$ & 46 & 27{,}6 \\
+        Triângulo alta (50--65) & $\frac{15 \cdot 0{,}5}{2} = 3{,}75$ & 60 & 225 \\
+        Retângulo alta (65--100, altura 0{,}5) & $35 \cdot 0{,}5 = 17{,}5$ & 82{,}5 & 1443{,}75 \\
+        \hline
+        Total & 30{,}65 & & 1889{,}95 \\
+        \hline
+        \end{tabular}
+    \end{table}
+    \[
+        y^* = \frac{1889{,}95}{30{,}65} \approx 61{,}7\%
+    \]
+    (O centro de um triângulo retângulo fica a $1/3$ da base a partir do lado alto: $44 + 6/3 = 46$ e $65 - 15/3 = 60$.)
+
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=0.85\linewidth, height=6cm,
+                xmin=0, xmax=100, ymin=0, ymax=1.1,
+                xlabel={Potência (\%)}, ylabel={Pertinência},
+                xtick={0,10,...,100}, ytick={0,0.2,0.5,1},
+                grid=major, grid style={gray!25},
+                legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none},
+                declare function={bx(\x) = min(max((50-\x)/30, 0), 1);
+                                  al(\x) = min(max((\x-50)/30, 0), 1);
+                                  agg(\x) = max(min(bx(\x), 0.2), min(al(\x), 0.5));}
+            ]
+                \addplot[blue!70!black, dashed, domain=0:100, samples=201] {bx(x)};
+                \addlegendentry{baixa (original)}
+                \addplot[orange!90!black, dashed, domain=0:100, samples=201] {al(x)};
+                \addlegendentry{alta (original)}
+                \addplot[black, thick, fill=gray, fill opacity=0.35, domain=0:100, samples=401] {agg(x)} \closedcycle;
+                \addlegendentry{Área agregada}
+                \addplot[red, very thick, forget plot] coordinates {(61.7,0) (61.7,1.05)};
+                \node[red, anchor=south west, font=\small] at (axis cs:62,0.85) {$y^* \approx 61{,}7$};
+            \end{axis}
+        \end{tikzpicture}
+        \caption{Etapas 4 e 5: área agregada (cinza) e centroide (linha vermelha).}
+    \end{figure}
+
+    \textbf{Resultado:} a potência estimada do ar-condicionado é $y^* \approx 62\%$.
+
+    \emph{Justificativa do método:} o centroide considera \emph{toda} a área agregada, ou seja, leva em conta a contribuição das duas regras na proporção da sua força. A regra R1 (potência alta) foi ativada com mais força ($0{,}5$) e gera uma área bem maior (21{,}25) que a da R2 (potência baixa, $0{,}2$, área 9{,}4), então o resultado é ``puxado'' para a potência alta, mas a R2 ainda o desloca um pouco para baixo. Faz sentido intuitivamente: 27°C é ``meio quente e um pouco agradável'' e a umidade de 65\% é praticamente alta, então o ar deve trabalhar acima da metade da potência, mas não no máximo. Se fosse usada a \emph{média dos máximos}, o resultado seria o centro do platô de altura 0{,}5, ou seja $\frac{65+100}{2} = 82{,}5\%$. Esse método ignora completamente a regra R2 e por isso foi descartado.
+
+\end{enumerate}
+
+\end{document}
